@@ -54,3 +54,6 @@ coverage.xml
 
 # Jupyter checkpoints
 .ipynb_checkpoints/
+
+# Personal study notes
+tutorial.html

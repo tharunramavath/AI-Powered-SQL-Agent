@@ -22,13 +22,6 @@ class Env(StrEnum):
     PROD = "prod"
 
 
-class MemoryBackend(StrEnum):
-    """Supported conversation memory backends."""
-
-    MEMORY = "memory"
-    POSTGRES = "postgres"
-
-
 class Settings(BaseSettings):
     """Application settings loaded from defaults, .env, and environment."""
 
@@ -72,10 +65,6 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     cache_ttl_seconds: int = 300
     cache_enabled: bool = False
-
-    # Memory / persistence
-    memory_backend: MemoryBackend = MemoryBackend.MEMORY
-    postgres_checkpoint_dsn: str = ""
 
     # Observability
     otel_enabled: bool = False

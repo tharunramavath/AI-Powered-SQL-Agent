@@ -18,11 +18,9 @@ dependencies = [
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
     "langchain-core>=1.0",
-    "langchain>=1.0",
     "langchain-groq>=1.0",
     "langgraph>=1.2",
     "langgraph-checkpoint>=2.0",
-    "langsmith>=0.1",
     "langfuse>=2.0",
     "sqlalchemy>=2.0",
     "sqlglot>=25.0",
@@ -47,9 +45,8 @@ db-snowflake = ["snowflake-sqlalchemy>=1.6"]
 db-bigquery = ["sqlalchemy-bigquery>=1.11"]
 db-sqlite = []
 
-# Caching and memory persistence
+# Caching
 cache-redis = ["redis>=5.0"]
-memory-postgres = ["psycopg[binary]>=3.2", "langgraph-checkpoint-postgres>=2.0"]
 
 # Observability
 otel = [
@@ -78,7 +75,7 @@ ui = [
 all = [
     "ai-sql-agent[llm-openai,llm-anthropic,llm-gemini]",
     "ai-sql-agent[db-postgres,db-mysql,db-mssql,db-snowflake,db-bigquery]",
-    "ai-sql-agent[cache-redis,memory-postgres]",
+    "ai-sql-agent[cache-redis]",
     "ai-sql-agent[otel,dev]",
 ]
 

@@ -13,7 +13,7 @@ Builds the graph:
 
 Nodes are plain classes with injected dependencies, so the graph is a thin,
 swappable shell. A checkpointer is required for the human-approval interrupt;
-MemorySaver is used by default and a Postgres checkpointer can be supplied.
+MemorySaver is used by default; another one can be passed in.
 """
 
 from __future__ import annotations

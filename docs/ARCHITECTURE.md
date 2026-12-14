@@ -77,7 +77,7 @@ Built in `backend/agents/sql_agent.py` with `StateGraph`:
 8. **OutputGuardrailNode** — LLM-judge verifies the summary is faithful to the
    returned rows; an unfaithful summary is regenerated once, then flagged.
 
-A checkpointer (in-memory by default, Postgres optional) supports the approval
+An in-memory checkpointer supports the approval
 interrupt; a `thread_id` is auto-generated when absent.
 
 ## Data flow for one query
