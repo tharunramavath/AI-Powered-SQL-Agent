@@ -39,7 +39,6 @@ from backend.interfaces.database import DatabaseDialect
 from backend.interfaces.llm import LLMProvider
 from backend.memory.context import ConversationMemory
 from backend.models.schemas import AgentResult, ExecutionStats
-from backend.vector.schema_indexer import SchemaIndexer
 
 logger = get_logger(__name__)
 
@@ -53,7 +52,6 @@ class SQLAgent:
         llm: LLMProvider,
         database: DatabaseDialect,
         memory: ConversationMemory | None = None,
-        indexer: SchemaIndexer | None = None,
         metrics: list[Any] | None = None,
         glossary: dict[str, str] | None = None,
         max_rows: int = 500,
@@ -74,7 +72,6 @@ class SQLAgent:
             llm: The LLM provider.
             database: The DatabaseDialect to query.
             memory: Optional conversation memory.
-            indexer: Optional vector schema indexer.
             metrics: Semantic-layer metrics.
             glossary: Semantic-layer glossary.
             max_rows: Hard cap on result rows.
@@ -111,7 +108,7 @@ class SQLAgent:
             enabled=output_guardrails_enabled,
         )
         planner = PlannerNode(llm=llm, memory=memory)
-        generator = SqlGeneratorNode(llm=llm, max_rows=max_rows)
+        generator = SqlGeneratorNode(llm=llm, max_rows=max_rows, memory=memory)
         executor = ExecutorNode(
             database=database,
             max_rows=max_rows,
@@ -123,7 +120,6 @@ class SQLAgent:
         formatter = FormatterNode(llm=llm, memory=memory)
         loader = SchemaLoaderNode(
             database=database,
-            indexer=indexer,
             metrics=self._metrics,
             glossary=self._glossary,
         )
@@ -137,7 +133,8 @@ class SQLAgent:
             result = validator.validate(state.get("sql", ""))
             update: dict[str, Any] = {"validation": result}
             if not result.valid:
-                update["errors"] = ["Validation failed: " + "; ".join(result.reasons)]
+                message = "Validation failed: " + "; ".join(result.reasons)
+                update["errors"] = [*state.get("errors", []), message]
             else:
                 # Execute the extracted/normalized statement (not the raw LLM
                 # output) so fenced SQL and dialect quirks are handled here.
@@ -225,7 +222,7 @@ class SQLAgent:
         builder.add_conditional_edges(
             "execute",
             self._route_after_execute,
-            {"analyze": "analyze", "generate_sql": "generate_sql", "fail": "fail", END: END},
+            {"analyze": "analyze", "generate_sql": "generate_sql", "fail": "fail"},
         )
         builder.add_edge("analyze", "generate_response")
         builder.add_edge("generate_response", "guardrails_out")
@@ -280,11 +277,11 @@ class SQLAgent:
             state: Current state.
 
         Returns:
-            "analyze" on success, END when approval is pending,
-            "generate_sql" to retry, or "fail".
+            "analyze" on success, "generate_sql" to retry, or "fail" when
+            approval was refused or retries are exhausted.
         """
         if state.get("needs_approval"):
-            return END
+            return "fail"
         if state.get("columns"):
             return "analyze"
         if state.get("attempts", 0) <= self._max_sql_retries:
@@ -322,9 +319,7 @@ class SQLAgent:
         )
         with tracer.trace_context(trace):
             result_state = self.graph.invoke(dict(state), config=config)
-        result = result_state.get("result") or AgentResult(
-            error="Agent finished without producing a result."
-        )
+        result = self._to_result(result_state, config)
         tracer.update_trace(
             trace,
             output=_result_summary(result),
@@ -361,6 +356,7 @@ class SQLAgent:
         last_result: AgentResult | None = None
         with tracer.trace_context(trace):
             for snapshot in self.graph.stream(dict(state), config=config, stream_mode="values"):
+                snapshot = self._with_pending_approval(snapshot, config)
                 if snapshot.get("result") is not None:
                     last_result = snapshot["result"]
                 yield snapshot
@@ -390,6 +386,7 @@ class SQLAgent:
             async for snapshot in self.graph.astream(
                 dict(state), config=config, stream_mode="values"
             ):
+                snapshot = self._with_pending_approval(snapshot, config)
                 if snapshot.get("result") is not None:
                     last_result = snapshot["result"]
                 yield snapshot
@@ -420,7 +417,43 @@ class SQLAgent:
         from langgraph.types import Command
 
         result_state = self.graph.invoke(Command(resume=resume_value), config=config)
-        return result_state.get("result") or AgentResult(
+        return self._to_result(result_state, config)
+
+    @staticmethod
+    def _with_pending_approval(state: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
+        """Attach an approval-request result to a state paused by an interrupt.
+
+        Args:
+            state: Graph state returned or streamed by LangGraph.
+            config: The run config, which carries the thread_id.
+
+        Returns:
+            The state unchanged, or with ``result`` asking for approval.
+        """
+        if not state.get("__interrupt__"):
+            return state
+        estimated = state["__interrupt__"][0].value.get("estimated_rows_scanned")
+        result = AgentResult(
+            sql=state.get("sql", ""),
+            plan=state.get("plan"),
+            execution_stats=ExecutionStats(estimated_rows_scanned=estimated),
+            needs_approval=True,
+            approval_required=True,
+            thread_id=config["configurable"]["thread_id"],
+        )
+        return {**state, "result": result}
+
+    def _to_result(self, state: dict[str, Any], config: dict[str, Any]) -> AgentResult:
+        """Extract the AgentResult from a finished or paused run.
+
+        Args:
+            state: Final graph state.
+            config: The run config.
+
+        Returns:
+            The result, or an error result if the graph produced none.
+        """
+        return self._with_pending_approval(state, config).get("result") or AgentResult(
             error="Agent finished without producing a result."
         )
 

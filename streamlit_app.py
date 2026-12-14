@@ -19,6 +19,8 @@ from typing import Any
 import httpx
 import streamlit as st
 
+from demo.render import render_result
+
 API_BASE = os.getenv("AI_SQL_AGENT_API", "http://localhost:8000/api/v1")
 API_KEY = os.getenv("AI_SQL_AGENT_API_KEY", "")
 MAX_TIMEOUT_SECONDS = 300
@@ -141,67 +143,6 @@ def _parse_frame(lines: list[str]) -> tuple[str, str | None]:
 
 
 # -- rendering -------------------------------------------------------------
-
-def render_result(res: dict[str, Any]) -> None:
-    """Render a full AgentResult dict (error, SQL, plan, charts, table, stats)."""
-    if res.get("error"):
-        st.error(res["error"])
-        return
-
-    if res.get("needs_approval"):
-        st.warning("This query requires approval, which this simple UI does not support.")
-
-    summary = res.get("summary")
-    if summary:
-        st.markdown(summary)
-
-    sql = res.get("sql")
-    if sql:
-        with st.expander("Generated SQL", expanded=sql is not None):
-            st.code(sql, language="sql")
-
-    plan = res.get("plan")
-    if plan:
-        with st.expander("Agent plan"):
-            st.write(f"**Intent:** {plan.get('intent', '') or '—'}")
-            if plan.get("explanation"):
-                st.write(plan["explanation"])
-            cols = st.columns(2)
-            cols[0].write(f"**Tables:** {', '.join(plan.get('tables') or []) or '—'}")
-            cols[0].write(f"**Metrics:** {', '.join(plan.get('metrics') or []) or '—'}")
-            cols[1].write(f"**Joins:** {', '.join(plan.get('joins') or []) or '—'}")
-            cols[1].write(f"**Filters:** {', '.join(map(str, plan.get('filters') or [])) or '—'}")
-            cols[0].write(f"**Confidence:** {plan.get('confidence', 0.0):.2f}")
-
-    rows: list[dict[str, Any]] = res.get("rows") or []
-    charts: list[dict[str, Any]] = res.get("charts") or []
-    chart_specs = [c for c in charts if c.get("vega_lite")]
-    if chart_specs:
-        for i in range(0, len(chart_specs), 2):
-            pair = chart_specs[i : i + 2]
-            columns = st.columns(len(pair))
-            for col, chart in zip(columns, pair, strict=True):
-                with col:
-                    if chart.get("title"):
-                        st.caption(chart["title"])
-                    st.vega_lite_chart(rows, spec=chart["vega_lite"], use_container_width=True)
-                    if chart.get("rationale"):
-                        st.caption(chart["rationale"])
-
-    if rows and res.get("columns"):
-        st.dataframe(rows, use_container_width=True)
-
-    stats = res.get("execution_stats") or {}
-    ms = stats.get("execution_time_ms", 0.0)
-    parts = [f"{len(rows)} rows", f"{ms:.1f} ms"]
-    if res.get("retries"):
-        parts.append(f"{res['retries']} retries")
-    if res.get("cached"):
-        parts.append("cached")
-    st.caption(" · ".join(parts))
-    if res.get("data_truncated"):
-        st.warning("Results were truncated at the configured row limit.")
-
 
 def render_exchange(question: str, result: dict[str, Any] | None, error: str | None = None) -> None:
     """Render one question/answer exchange in the chat history."""

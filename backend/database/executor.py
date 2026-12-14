@@ -6,11 +6,15 @@ hard row limit, measures execution time, and returns dict rows.
 
 from __future__ import annotations
 
+import contextlib
+import sqlite3
 import time
+from collections.abc import Iterator
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 from backend.core.logging import get_logger
 from backend.models.schemas import ExecutionStats
@@ -27,10 +31,12 @@ def execute_read_only(
 ) -> tuple[list[str], list[dict[str, Any]], ExecutionStats]:
     """Run a SELECT statement and return columns, rows, and stats.
 
-    The statement is wrapped so that at most ``max_rows`` rows are fetched.
-    The database connection is used read-only via a transaction; the engine's
-    URL should belong to a database role with SELECT-only privileges for
-    defense in depth.
+    At most ``max_rows`` rows are fetched and the transaction is never
+    committed. Postgres also marks it READ ONLY. For defense in depth the URL
+    should belong to a role with SELECT-only privileges.
+
+    The timeout is enforced on SQLite, PostgreSQL and MySQL. Other databases
+    rely on their own server-side limits.
 
     Args:
         engine: SQLAlchemy engine.
@@ -46,9 +52,8 @@ def execute_read_only(
     """
     start = time.perf_counter()
     try:
-        with engine.connect() as conn:
-            stmt = text(sql).execution_options(timeout=timeout_seconds)
-            result = conn.execute(stmt)
+        with engine.connect() as conn, _statement_limits(conn, timeout_seconds):
+            result = conn.execute(text(sql))
             columns = list(result.keys())
             rows: list[dict[str, Any]] = []
             truncated = False
@@ -70,6 +75,38 @@ def execute_read_only(
     return columns, rows, stats
 
 
+@contextlib.contextmanager
+def _statement_limits(conn: Connection, timeout_seconds: int) -> Iterator[None]:
+    """Apply a statement timeout (and read-only mode) to one connection.
+
+    Args:
+        conn: The connection about to run the query.
+        timeout_seconds: Maximum run time.
+
+    Yields:
+        None, while the limits are in force.
+    """
+    dialect = conn.dialect.name
+    millis = int(timeout_seconds * 1000)
+    if dialect == "sqlite":
+        raw = conn.connection.dbapi_connection
+        raw.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 1_000_000)
+        deadline = time.monotonic() + timeout_seconds
+        # A non-zero return from the progress handler aborts the statement.
+        raw.set_progress_handler(lambda: time.monotonic() > deadline, 1000)
+        try:
+            yield
+        finally:
+            raw.set_progress_handler(None, 0)
+        return
+    if dialect == "postgresql":
+        conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+        conn.exec_driver_sql(f"SET LOCAL statement_timeout = {millis}")
+    elif dialect == "mysql":
+        conn.exec_driver_sql(f"SET SESSION max_execution_time = {millis}")
+    yield
+
+
 def _sanitize_row(row: dict[str, Any]) -> dict[str, Any]:
     """Convert non-JSON-serializable values (dates, decimals, bytes) to JSON-safe types.
 
@@ -85,6 +122,9 @@ def _sanitize_row(row: dict[str, Any]) -> dict[str, Any]:
             cleaned[key] = None
         elif isinstance(value, (str, int, float, bool)):
             cleaned[key] = value
+        elif isinstance(value, Decimal):
+            # Postgres NUMERIC/SUM values must stay numbers for charts.
+            cleaned[key] = float(value)
         elif hasattr(value, "isoformat"):
             try:
                 cleaned[key] = value.isoformat()

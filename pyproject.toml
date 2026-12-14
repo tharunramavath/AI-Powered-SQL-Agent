@@ -47,9 +47,8 @@ db-snowflake = ["snowflake-sqlalchemy>=1.6"]
 db-bigquery = ["sqlalchemy-bigquery>=1.11"]
 db-sqlite = []
 
-# Caching, vector store, memory persistence
+# Caching and memory persistence
 cache-redis = ["redis>=5.0"]
-vector-qdrant = ["qdrant-client>=1.9", "sentence-transformers>=3.0"]
 memory-postgres = ["psycopg[binary]>=3.2", "langgraph-checkpoint-postgres>=2.0"]
 
 # Observability
@@ -78,7 +77,7 @@ ui = [
 all = [
     "ai-sql-agent[llm-openai,llm-anthropic,llm-gemini]",
     "ai-sql-agent[db-postgres,db-mysql,db-mssql,db-snowflake,db-bigquery]",
-    "ai-sql-agent[cache-redis,vector-qdrant,memory-postgres]",
+    "ai-sql-agent[cache-redis,memory-postgres]",
     "ai-sql-agent[otel,dev]",
 ]
 

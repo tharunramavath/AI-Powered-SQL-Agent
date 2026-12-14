@@ -11,6 +11,7 @@ from typing import Any
 
 from backend.core.logging import get_logger
 from backend.interfaces.llm import LLMMessage, LLMProvider
+from backend.memory.context import ConversationMemory
 from backend.models.schemas import SchemaInfo
 from backend.prompts.builder import (
     JinjaPromptRenderer,
@@ -30,6 +31,7 @@ class SqlGeneratorNode:
         llm: LLMProvider,
         max_rows: int = 500,
         renderer: JinjaPromptRenderer | None = None,
+        memory: ConversationMemory | None = None,
     ):
         """Initialize the SQL generator.
 
@@ -37,8 +39,10 @@ class SqlGeneratorNode:
             llm: The LLM provider used to write SQL.
             max_rows: Maximum allowed result rows (embedded in rules).
             renderer: Prompt renderer; defaults to a new Jinja renderer.
+            memory: Conversation memory, so follow-ups can be resolved.
         """
         self._llm = llm
+        self._memory = memory
         self._max_rows = max_rows
         self._renderer = renderer or JinjaPromptRenderer()
 
@@ -69,7 +73,13 @@ class SqlGeneratorNode:
             renderer=self._renderer,
         )
 
-        user_prompt = build_sql_generation_prompt(query)
+        history = ""
+        thread_id = state.get("thread_id", "")
+        if self._memory is not None and thread_id:
+            turns = self._memory.history(thread_id, limit=6)
+            history = "\n".join(f"{m['role']}: {m['content']}" for m in turns)
+
+        user_prompt = build_sql_generation_prompt(query, history=history)
         messages = [
             LLMMessage(role="system", content=system_prompt),
             LLMMessage(role="user", content=user_prompt),
@@ -84,7 +94,7 @@ class SqlGeneratorNode:
             tokens=response.usage,
             cost_usd=response.cost_usd,
         )
-        return {"sql": sql, "attempts": 1}
+        return {"sql": sql, "attempts": attempts + 1}
 
     @staticmethod
     def _error_feedback(attempts: int, errors: list[str]) -> str:

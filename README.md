@@ -95,6 +95,6 @@ The same harness is available as `ai-sql-agent-eval` (entry script in
 ## Testing
 
 ```bash
-uv run pytest     # 88 tests: unit, contract, integration, eval, guardrails, tracing
+uv run pytest     # 114 tests: unit, contract, integration, eval, guardrails, tracing
 uv run ruff check .
 ```

@@ -15,9 +15,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.core.container import Container
+from backend.core.logging import get_logger
 from backend.core.security import validate_api_key
 from backend.domain.services import QueryService
 from backend.models.schemas import AgentResult, QueryRequest
+
+logger = get_logger(__name__)
+INTERNAL_ERROR = "The request failed. See the server logs for details."
 
 router = APIRouter()
 bearer = HTTPBearer(auto_error=False)
@@ -111,7 +115,8 @@ async def run_query(request: Request, query: QueryRequest) -> AgentResult:
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        logger.error("request_failed", error=str(exc))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR) from exc
 
 
 @router.post("/query/approve", dependencies=[Depends(_require_auth)])
@@ -147,7 +152,8 @@ async def approve_query(
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        logger.error("request_failed", error=str(exc))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR) from exc
 
 
 @router.post("/query/stream", dependencies=[Depends(_require_auth)])
@@ -178,7 +184,8 @@ async def stream_query(request: Request, query: QueryRequest):
             yield f"event: error\ndata: {json.dumps({'detail': str(exc)})}\n\n"
             return
         except Exception as exc:  # pragma: no cover
-            yield f"event: error\ndata: {json.dumps({'detail': str(exc)})}\n\n"
+            logger.error("stream_failed", error=str(exc))
+            yield f"event: error\ndata: {json.dumps({'detail': INTERNAL_ERROR})}\n\n"
             return
 
         if last_result is None:

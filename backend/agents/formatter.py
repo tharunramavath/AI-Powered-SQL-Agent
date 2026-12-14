@@ -74,7 +74,8 @@ class FormatterNode:
 
         thread_id = state.get("thread_id", "")
         if self._memory is not None and thread_id:
-            self._memory.remember(thread_id, query, summary)
+            # The SQL lets a follow-up such as "only the US ones" build on it.
+            self._memory.remember(thread_id, query, f"{summary}\nSQL: {sql}")
 
         return {"summary": summary}
 

@@ -152,6 +152,8 @@ class AgentResult(BaseModel):
     approval_required: bool = False
     error: str | None = None
     data_truncated: bool = False
+    # Set when approval is pending; send it back to /query/approve.
+    thread_id: str | None = None
 
     @property
     def row_count(self) -> int:

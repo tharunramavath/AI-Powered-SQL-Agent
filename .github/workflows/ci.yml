@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked --extra dev --extra ui
+      - run: uv run ruff check .
+      - run: uv run pytest
+
+  demo:
+    # The hosted demo installs only demo/requirements.txt.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r demo/requirements.txt
+      - run: python -c "from demo import engine; db = engine.open_database(); [engine.replay(db, r) for r in engine.load_results()['results'] if r['sql']]"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ai-sql-agent:latest .
+      - name: Start the stack and check it answers
+        run: |
+          docker compose up -d --no-build --wait
+          curl -fsS http://localhost:8000/api/v1/health
+          docker compose exec -T postgres psql -U agent_ro -h 127.0.0.1 -d agent -c "SELECT COUNT(*) FROM orders"
+      - if: failure()
+        run: docker compose logs

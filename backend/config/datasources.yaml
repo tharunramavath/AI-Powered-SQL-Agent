@@ -10,14 +10,14 @@ datasources:
     # dialect auto-detected from the URL (sqlite / postgresql / mysql / ...)
     # url: postgresql+psycopg://user:pass@localhost:5432/db
     url_env: DATASOURCE_URL
-    allowed_roles: []
     max_rows: 500
+    # Business definitions for the demo data. Remove for your own database.
+    semantic_layer_file: semantic_layer.yaml
 
   # - id: analytics
   #   display_name: "Analytics Warehouse"
   #   dialect: snowflake
   #   url_env: DATASOURCE_URL_ANALYTICS
-  #   allowed_roles: [analyst, admin]
   #   max_rows: 1000
   #   semantic_layer:
   #     metrics:

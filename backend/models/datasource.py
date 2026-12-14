@@ -37,9 +37,10 @@ class DatasourceConfig(BaseModel):
     url: str = ""
     # When url is empty, resolve from env var named DATASOURCE_URL_<ID upper>
     url_env: str = ""
-    allowed_roles: list[str] = Field(default_factory=list)
     max_rows: int = 500
     semantic_layer: dict[str, Any] = Field(default_factory=dict)
+    # YAML file (next to datasources.yaml) used when semantic_layer is empty.
+    semantic_layer_file: str = ""
 
     @model_validator(mode="after")
     def _resolve_url(self) -> DatasourceConfig:
@@ -82,4 +83,9 @@ def load_datasources(path: Path | None = None) -> list[DatasourceConfig]:
         return []
     with path.open("r", encoding="utf-8") as fh:
         data = yaml.safe_load(fh) or {}
-    return [DatasourceConfig(**item) for item in data.get("datasources", [])]
+    configs = [DatasourceConfig(**item) for item in data.get("datasources", [])]
+    for config in configs:
+        if config.semantic_layer_file and not config.semantic_layer:
+            layer = path.parent / config.semantic_layer_file
+            config.semantic_layer = yaml.safe_load(layer.read_text(encoding="utf-8")) or {}
+    return configs

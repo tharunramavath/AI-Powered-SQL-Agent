@@ -17,6 +17,7 @@ provided.
 from __future__ import annotations
 
 import time
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -37,6 +38,8 @@ class EvalCase:
     question: str
     expected_sql: str = ""
     expected_rows: int = -1
+    category: str = "general"
+    ordered: bool = False
 
 
 @dataclass
@@ -54,6 +57,9 @@ class EvalResult:
     latency_ms: float = 0.0
     retries: int = 0
     error: str | None = None
+    summary_text: str = ""
+    rows: list[dict] = field(default_factory=list)
+    plan: dict | None = None
 
 
 @dataclass
@@ -101,6 +107,8 @@ class Evaluator:
         row_match_fn: Callable[[EvalCase, AgentResult], bool] | None = None,
         llm: LLMProvider | None = None,
         tracer: TracingService | None = None,
+        reference: Callable[[str], list[tuple]] | None = None,
+        judge_sql: bool = True,
     ):
         """Initialize the evaluator.
 
@@ -113,6 +121,9 @@ class Evaluator:
                 faithfulness). When omitted those metrics are skipped.
             tracer: Optional TracingService; defaults to the global tracer
                 (a no-op when LangFuse is disabled).
+            reference: Runs a case's reference SQL and returns its rows. When
+                given, execution accuracy compares values, not just row counts.
+            judge_sql: Whether to ask the judge about SQL equivalence.
         """
         self._agent = agent
         self._cases = cases
@@ -120,6 +131,8 @@ class Evaluator:
         self._row_match = row_match_fn or _default_row_match
         self._llm = llm
         self._tracer = tracer or get_tracer()
+        self._reference = reference
+        self._use_sql_judge = judge_sql
 
     def run(self, *, datasource_id: str = "test", dataset: str = "sql-agent-eval") -> EvalReport:
         """Evaluate all cases and aggregate the report.
@@ -194,11 +207,19 @@ class Evaluator:
             latency_ms=round(latency_ms, 1),
             retries=result.retries,
             error=result.error,
+            summary_text=result.summary,
+            rows=result.rows,
+            plan=result.plan.model_dump(mode="json") if result.plan else None,
         )
         if result.error is None:
             ev.sql_ok = self._sql_match(case, result)
-            ev.row_match = self._row_match(case, result)
-            ev.sql_semantic_match = self._judge_sql(case, result)
+            if self._reference is not None and case.expected_sql:
+                expected = self._reference(case.expected_sql)
+                ev.row_match = rows_match(expected, result.rows, ordered=case.ordered)
+            else:
+                ev.row_match = self._row_match(case, result)
+            if self._use_sql_judge:
+                ev.sql_semantic_match = self._judge_sql(case, result)
             ev.faithful = self._judge_faithfulness(case, result)
 
         self._score(trace, ev)
@@ -297,6 +318,44 @@ class Evaluator:
             return self._llm.complete_json(messages, temperature=0.0, structured=True)  # type: ignore[union-attr]
         except Exception:  # pragma: no cover - judge outage fallback
             return None
+
+
+def rows_match(expected: list[tuple], actual: list[dict], *, ordered: bool = False) -> bool:
+    """Return True if the agent's rows contain the reference query's values.
+
+    Row counts must be equal and every reference row must appear in its own
+    agent row. Extra columns are allowed (e.g. an added id), column names are
+    ignored, and numbers are compared to two decimals.
+
+    Args:
+        expected: Rows from the reference query.
+        actual: Rows returned by the agent.
+        ordered: Whether row order must match too.
+
+    Returns:
+        True when the answer carries the right data.
+    """
+    if len(expected) != len(actual):
+        return False
+
+    def normal(value):
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return f"{float(value):.2f}"
+        return str(value)
+
+    def covers(row: dict, wanted: tuple) -> bool:
+        have = Counter(normal(v) for v in row.values())
+        return not Counter(normal(v) for v in wanted) - have
+
+    if ordered:
+        return all(covers(row, wanted) for row, wanted in zip(actual, expected, strict=True))
+    remaining = list(actual)
+    for wanted in expected:
+        index = next((i for i, row in enumerate(remaining) if covers(row, wanted)), None)
+        if index is None:
+            return False
+        remaining.pop(index)
+    return True
 
 
 def _serialize_rows(rows: list[dict], limit: int = 20) -> str:

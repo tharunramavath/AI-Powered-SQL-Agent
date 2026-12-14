@@ -14,7 +14,6 @@ dist/
 node_modules/
 frontend/node_modules/
 frontend/dist/
-.qdrant/
 .env
 .git/
 data/

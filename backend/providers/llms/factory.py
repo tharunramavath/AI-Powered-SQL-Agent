@@ -40,7 +40,7 @@ def build_llm_provider(
     """
     provider = (provider or os.getenv("LLM_PROVIDER", "groq")).lower()
     api_key = api_key or os.getenv("GROQ_API_KEY", "") or os.getenv("LLM_API_KEY", "")
-    model = model or os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    model = model or os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
     if not api_key:
         raise ValueError(f"No API key configured for LLM provider '{provider}'")

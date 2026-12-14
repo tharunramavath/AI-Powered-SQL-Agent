@@ -19,7 +19,6 @@ from backend.core.observability import get_tracer, setup_observability
 from backend.database.connection import SqlAlchemyDialect
 from backend.interfaces.cache import CacheBackend
 from backend.interfaces.llm import LLMProvider
-from backend.interfaces.vector import VectorStore
 from backend.memory.context import ConversationMemory
 from backend.models.datasource import DatasourceConfig, load_datasources
 from backend.providers.caches.memory_cache import InMemoryCache
@@ -27,8 +26,6 @@ from backend.providers.caches.redis_cache import RedisCache
 from backend.providers.llms.factory import build_llm_provider
 from backend.providers.llms.traced import TracedLLMProvider
 from backend.providers.memory.thread_store import InMemoryMemoryBackend
-from backend.providers.vector.qdrant_store import QdrantStore
-from backend.vector.schema_indexer import SchemaIndexer
 
 logger = get_logger(__name__)
 
@@ -58,7 +55,6 @@ class Container:
 
         self._llm: LLMProvider | None = llm_provider
         self._cache: CacheBackend | None = None
-        self._vector: VectorStore | None = None
         self._memory: InMemoryMemoryBackend | None = None
         self._agents: dict[str, SQLAgent] = {}
         self._dialects: dict[str, SqlAlchemyDialect] = {}
@@ -93,19 +89,6 @@ class Container:
         return self._cache
 
     @property
-    def vector_store(self) -> VectorStore | None:
-        """Return the configured vector store (Qdrant) or None."""
-        if self._vector is None and self.settings.vector_enabled:
-            self._vector = QdrantStore(
-                url=self.settings.qdrant_url,
-                path=self.settings.qdrant_path,
-                api_key=self.settings.qdrant_api_key,
-                collection_name=self.settings.qdrant_collection,
-                embedding_model=self.settings.embedding_model,
-            )
-        return self._vector
-
-    @property
     def result_cache(self) -> ResultCache:
         """Return the query-result cache facade."""
         return ResultCache(self.cache, ttl_seconds=self.settings.cache_ttl_seconds)
@@ -116,11 +99,6 @@ class Container:
         if self._memory is None:
             self._memory = InMemoryMemoryBackend()
         return ConversationMemory(self._memory)
-
-    @property
-    def schema_indexer(self) -> SchemaIndexer:
-        """Return the schema vector indexer (disabled when no store is set)."""
-        return SchemaIndexer(self.vector_store, enabled=self.settings.vector_enabled)
 
     # -- datasource wiring ----------------------------------------------
 
@@ -203,7 +181,6 @@ class Container:
             llm=self.llm,
             database=dialect,
             memory=self.memory,
-            indexer=self.schema_indexer,
             metrics=config.metrics,
             glossary=config.glossary,
             max_rows=config.max_rows or self.settings.max_rows,

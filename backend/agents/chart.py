@@ -50,6 +50,8 @@ class HeuristicChartRecommender:
         numeric_cols = self._numeric_columns(columns, rows)
         date_cols = self._date_columns(columns, rows)
         categorical_cols = [c for c in columns if c not in numeric_cols and c not in date_cols]
+        # Identifiers are numbers, but plotting them as a measure is meaningless.
+        numeric_cols = [c for c in numeric_cols if c.lower() != "id" and not c.lower().endswith("_id")]
 
         # 1. Line chart when a date column + numeric measure exist.
         if date_cols and numeric_cols and len(specs) < max_charts:
@@ -145,7 +147,7 @@ class HeuristicChartRecommender:
         import re
 
         date_pattern = re.compile(
-            r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?$"
+            r"^\d{4}-\d{2}(-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?)?$"
         )
         result = []
         for col in columns:

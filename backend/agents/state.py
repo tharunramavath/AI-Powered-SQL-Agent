@@ -1,12 +1,12 @@
 """LangGraph state schema and reducers.
 
-The state is a typed dict shared across graph nodes. Fields that accumulate
-(retries, errors) use reducers so updates merge correctly across super-steps.
+The state is a typed dict shared across graph nodes. Per-question fields are
+plain values that :func:`initial_state` resets, because the checkpointer keeps
+state between questions asked on the same thread.
 """
 
 from __future__ import annotations
 
-import operator
 from typing import Annotated, Any, TypedDict
 
 from langgraph.graph.message import add_messages
@@ -19,11 +19,6 @@ from backend.models.schemas import (
     SQLPlan,
     ValidationResult,
 )
-
-
-def _increment(current: int, update: int) -> int:
-    """Reducer: add the update to the current value (used for retry counts)."""
-    return current + update
 
 
 class AgentState(TypedDict, total=False):
@@ -50,8 +45,8 @@ class AgentState(TypedDict, total=False):
     glossary: dict[str, str]
 
     # Retry / approval bookkeeping
-    attempts: Annotated[int, _increment]
-    errors: Annotated[list[str], operator.add]
+    attempts: int
+    errors: list[str]
     needs_approval: bool
     approved: bool
     cached: bool
@@ -96,4 +91,12 @@ def initial_state(query: str, datasource_id: str, thread_id: str) -> AgentState:
         "columns": [],
         "rows": [],
         "charts": [],
+        # Cleared so nothing leaks in from the thread's previous question.
+        "plan": None,
+        "sql": "",
+        "validation": None,
+        "summary": "",
+        "execution_stats": None,
+        "cached": False,
+        "result": None,
     }

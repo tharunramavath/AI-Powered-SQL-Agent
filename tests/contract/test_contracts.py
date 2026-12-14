@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from backend.interfaces.cache import CacheBackend
 from backend.interfaces.memory import MemoryBackend
-from backend.interfaces.vector import VectorDocument, VectorStore
 from backend.providers.caches.memory_cache import InMemoryCache
 
 
@@ -43,34 +42,3 @@ class TestMemoryContract:
         assert memory_backend.history("t")[-1]["content"] == "hello"
         memory_backend.clear("t")
         assert memory_backend.get("t", "fact") is None
-
-
-class TestVectorContract:
-    """A minimal in-memory VectorStore must satisfy VectorStore behaviour."""
-
-    def test_contract_roundtrip(self):
-        class DummyVectorStore(VectorStore):
-            """Tiny test-only implementation of the VectorStore protocol."""
-
-            def __init__(self):
-                self._docs: list[VectorDocument] = []
-
-            def add(self, documents: list[VectorDocument]) -> None:
-                self._docs.extend(documents)
-
-            def search(self, query: str, *, top_k: int = 5) -> list[VectorDocument]:
-                return self._docs[:top_k]
-
-            def count(self) -> int:
-                return len(self._docs)
-
-            def reset(self) -> None:
-                self._docs.clear()
-
-        store = DummyVectorStore()
-        store.add([VectorDocument(id="1", text="products table")])
-        assert store.count() == 1
-        hits = store.search("products", top_k=1)
-        assert hits and hits[0].id == "1"
-        store.reset()
-        assert store.count() == 0

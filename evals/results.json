@@ -1,0 +1,1858 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "judge_model": "openai/gpt-oss-20b",
+  "run_date": "2026-12-14",
+  "summary": {
+    "cases": 50,
+    "correct": [
+      49,
+      50
+    ],
+    "correct_by_category": {
+      "advanced": [
+        8,
+        8
+      ],
+      "aggregate": [
+        10,
+        10
+      ],
+      "join": [
+        11,
+        12
+      ],
+      "lookup": [
+        12,
+        12
+      ],
+      "time": [
+        8,
+        8
+      ]
+    },
+    "faithful": [
+      50,
+      50
+    ],
+    "median_latency_ms": 3744,
+    "p90_latency_ms": 6215,
+    "avg_retries": 0,
+    "avg_tokens_per_question": 2456
+  },
+  "results": [
+    {
+      "id": "product_count",
+      "category": "lookup",
+      "question": "How many products are there?",
+      "sql": "SELECT COUNT(*) AS product_count FROM main.products LIMIT 500",
+      "plan": {
+        "intent": "count",
+        "metrics": [
+          "product_id"
+        ],
+        "filters": [],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(product_id)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The user wants the total number of products, which can be obtained by counting the rows (or product_id) in the products table."
+      },
+      "summary": "There are **30 products** in the database.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 4645.8,
+      "retries": 0,
+      "tokens": 2000,
+      "error": null
+    },
+    {
+      "id": "customer_count",
+      "category": "lookup",
+      "question": "How many customers do we have?",
+      "sql": "SELECT COUNT(*) AS customer_count FROM customers LIMIT 1",
+      "plan": {
+        "intent": "count_customers",
+        "metrics": [
+          "customer_count"
+        ],
+        "filters": [],
+        "tables": [
+          "customers"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(*)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the total number of customers, which can be obtained by counting all rows in the customers table."
+      },
+      "summary": "We have **80 customers** in the database.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3103.3,
+      "retries": 0,
+      "tokens": 1983,
+      "error": null
+    },
+    {
+      "id": "order_count",
+      "category": "lookup",
+      "question": "How many orders have been placed in total, in any status?",
+      "sql": "SELECT COUNT(*) AS total_orders FROM orders LIMIT 1",
+      "plan": {
+        "intent": "count_orders",
+        "metrics": [
+          "order_count"
+        ],
+        "filters": [],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(*)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The user wants the total number of orders placed, irrespective of status. This requires counting all rows in the orders table without any filters."
+      },
+      "summary": "A total of **900 orders** have been placed, regardless of their current status.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 2691.1,
+      "retries": 0,
+      "tokens": 2046,
+      "error": null
+    },
+    {
+      "id": "electronics_names",
+      "category": "lookup",
+      "question": "List the names of all products in the electronics category.",
+      "sql": "SELECT name FROM products WHERE category = 'electronics' LIMIT 500",
+      "plan": {
+        "intent": "list",
+        "metrics": [
+          "name"
+        ],
+        "filters": [
+          {
+            "column": "category",
+            "op": "=",
+            "value": "electronics"
+          }
+        ],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The request is to retrieve the names of all products whose category is 'electronics'. This can be satisfied by selecting the 'name' column from the 'products' table with a filter on the 'category' column."
+      },
+      "summary": "The electronics products returned are:\n\n- Laptop Pro 16  \n- Wireless Mouse  \n- Mechanical Keyboard  \n- USB\u2011C Hub  \n- 4K Monitor  \n- Noise Cancelling Headphones  \n- Webcam HD  \n- Portable SSD 1TB  \n\nThese are all the product names found in the \u201celectronics\u201d category (the query returned eight rows, shown here).",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3527.8,
+      "retries": 0,
+      "tokens": 2291,
+      "error": null
+    },
+    {
+      "id": "expensive_products",
+      "category": "lookup",
+      "question": "Which products cost more than 200? Show name and price.",
+      "sql": "SELECT name, price FROM products WHERE price > 200 LIMIT 500",
+      "plan": {
+        "intent": "retrieve_product_info",
+        "metrics": [
+          "name",
+          "price"
+        ],
+        "filters": [
+          {
+            "column": "price",
+            "op": ">",
+            "value": "200"
+          }
+        ],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The query asks for product names and prices where the price exceeds 200, requiring only the products table with a simple filter on the price column."
+      },
+      "summary": "The products priced over\u202f$200 are:\n\n- Laptop\u202fPro\u202f16 \u2013\u202f$1,899.99  \n- 4K\u202fMonitor \u2013\u202f$449.00  \n- Noise\u202fCancelling\u202fHeadphones \u2013\u202f$299.00  \n- Standing\u202fDesk \u2013\u202f$529.00  \n- Ergonomic\u202fChair \u2013\u202f$349.00  \n- Adjustable\u202fDumbbells \u2013\u202f$259.00",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3455.4,
+      "retries": 0,
+      "tokens": 2307,
+      "error": null
+    },
+    {
+      "id": "cheap_products",
+      "category": "lookup",
+      "question": "Which products are priced under 25? Show name and price.",
+      "sql": "SELECT name, price FROM products WHERE price < 25 LIMIT 500",
+      "plan": {
+        "intent": "retrieve_product_info",
+        "metrics": [
+          "name",
+          "price"
+        ],
+        "filters": [
+          {
+            "column": "price",
+            "op": "<",
+            "value": "25"
+          }
+        ],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The query asks for product names and their prices where the price is less than 25. This requires selecting the 'name' and 'price' columns from the 'products' table with a filter on the 'price' column."
+      },
+      "summary": "The products priced under\u202f$25 are:\n\n- Coffee Mug 500ml \u2013\u202f$19.99  \n- Notebook 3\u2011Pack \u2013\u202f$12.99  \n- Gel Pen Set \u2013\u202f$9.49  \n- Water Bottle 1L \u2013\u202f$22.00  \n- Running Belt \u2013\u202f$18.50  \n- Resistance Bands \u2013\u202f$24.99  \n\nThese are all the rows returned by the query (limit\u202f500).",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3470.3,
+      "retries": 0,
+      "tokens": 2330,
+      "error": null
+    },
+    {
+      "id": "price_of_monitor",
+      "category": "lookup",
+      "question": "What is the price of the 4K Monitor?",
+      "sql": "SELECT price FROM products WHERE name = '4K Monitor' LIMIT 1",
+      "plan": {
+        "intent": "retrieve_product_price",
+        "metrics": [
+          "price"
+        ],
+        "filters": [
+          {
+            "column": "product_name",
+            "op": "=",
+            "value": "4K Monitor"
+          }
+        ],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the price of a specific product ('4K Monitor'), which is stored in the 'products' table. No joins or aggregations are needed; just filter by product_name and return the price column."
+      },
+      "summary": "The 4K Monitor is priced at **$449**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3281.4,
+      "retries": 0,
+      "tokens": 1973,
+      "error": null
+    },
+    {
+      "id": "indian_customers",
+      "category": "lookup",
+      "question": "How many customers are from India (country code IN)?",
+      "sql": "SELECT COUNT(*) AS india_customers FROM customers WHERE country = 'IN' LIMIT 1",
+      "plan": {
+        "intent": "count",
+        "metrics": [
+          "customer_id"
+        ],
+        "filters": [
+          {
+            "column": "country_code",
+            "op": "=",
+            "value": "IN"
+          }
+        ],
+        "tables": [
+          "customers"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(customer_id)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The query asks for the number of customers whose country code is IN, which requires counting rows in the customers table filtered by country_code = 'IN'."
+      },
+      "summary": "There are **10 customers** with the country code **IN** (India).",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3185.0,
+      "retries": 0,
+      "tokens": 2009,
+      "error": null
+    },
+    {
+      "id": "uk_customer_names",
+      "category": "lookup",
+      "question": "List the names of customers from the UK.",
+      "sql": "SELECT name FROM customers WHERE country = 'UK' LIMIT 500",
+      "plan": {
+        "intent": "retrieve_data",
+        "metrics": [
+          "name"
+        ],
+        "filters": [
+          {
+            "column": "country",
+            "op": "=",
+            "value": "UK"
+          }
+        ],
+        "tables": [
+          "customers"
+        ],
+        "joins": [],
+        "aggregations": [],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "The query asks for customer names where the country is UK, requiring only the customers table with a simple equality filter on the country column."
+      },
+      "summary": "The query returned the following UK customers:\n\nAlice Okafor, Priya Rossi, Alice Silva, Kenji Rossi, Erin Nguyen, Nadia Haddad, Quinn Nguyen, Sam Muller, Rosa Jones, Erin Jones, Priya Kim, Omar Jones, Dave Kim.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3334.5,
+      "retries": 0,
+      "tokens": 2251,
+      "error": null
+    },
+    {
+      "id": "pending_orders",
+      "category": "lookup",
+      "question": "How many orders are pending?",
+      "sql": "SELECT COUNT(*) AS pending_orders FROM orders WHERE status = 'pending' LIMIT 500",
+      "plan": {
+        "intent": "count_pending_orders",
+        "metrics": [
+          "order_count"
+        ],
+        "filters": [
+          {
+            "column": "orders.status",
+            "op": "=",
+            "value": "pending"
+          }
+        ],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(*)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the total number of orders that are pending, so we count rows in the orders table where the status column equals 'pending'."
+      },
+      "summary": "There are **87 pending orders**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 2977.6,
+      "retries": 0,
+      "tokens": 2081,
+      "error": null
+    },
+    {
+      "id": "cancelled_orders",
+      "category": "lookup",
+      "question": "How many orders were cancelled?",
+      "sql": "SELECT COUNT(*) AS cancelled_orders FROM orders WHERE status = 'cancelled' LIMIT 500",
+      "plan": {
+        "intent": "count_orders",
+        "metrics": [
+          "count"
+        ],
+        "filters": [
+          {
+            "column": "status",
+            "op": "=",
+            "value": "cancelled"
+          }
+        ],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "count"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "The question asks for the total number of orders with a status of cancelled, which can be obtained by counting rows in the orders table where status = 'cancelled'."
+      },
+      "summary": "The query returned **65** orders with a status of \u201ccancelled.\u201d This is the total number of cancelled orders in the data set.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3567.0,
+      "retries": 0,
+      "tokens": 2118,
+      "error": null
+    },
+    {
+      "id": "categories",
+      "category": "lookup",
+      "question": "What product categories are there?",
+      "sql": "SELECT DISTINCT category FROM main.products LIMIT 500",
+      "plan": {
+        "intent": "list_product_categories",
+        "metrics": [],
+        "filters": [],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [
+          "DISTINCT category"
+        ],
+        "sorting": null,
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for all product categories. This can be satisfied by selecting the distinct 'category' column from the 'products' table with no filters or joins."
+      },
+      "summary": "The product categories in the database are:\n\n- electronics  \n- home  \n- office  \n- sports  \n- books  \n\nThese are the distinct categories returned by the query.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3538.1,
+      "retries": 0,
+      "tokens": 2016,
+      "error": null
+    },
+    {
+      "id": "total_revenue",
+      "category": "aggregate",
+      "question": "What is our total revenue?",
+      "sql": "SELECT SUM(quantity * unit_price) AS total_revenue FROM orders WHERE status <> 'cancelled' LIMIT 1",
+      "plan": {
+        "intent": "total_revenue",
+        "metrics": [
+          "revenue"
+        ],
+        "filters": [],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "SUM(amount)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "Total revenue is calculated by summing the 'amount' column from the orders table, which represents the monetary value of each order."
+      },
+      "summary": "Our total revenue (summing\u202fquantity\u202f\u00d7\u202funit_price for all non\u2011cancelled orders) is **$269,921.98**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3962.6,
+      "retries": 0,
+      "tokens": 2145,
+      "error": null
+    },
+    {
+      "id": "average_order_value",
+      "category": "aggregate",
+      "question": "What is the average order value?",
+      "sql": "SELECT AVG(quantity * unit_price) AS avg_order_value FROM orders WHERE status <> 'cancelled' LIMIT 1",
+      "plan": {
+        "intent": "average_order_value",
+        "metrics": [
+          "order_total"
+        ],
+        "filters": [],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "AVG(order_total)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the average value of orders, which can be computed by taking the average of the order total column in the orders table."
+      },
+      "summary": "The average order value (excluding cancelled orders) is **$323.26**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 4050.1,
+      "retries": 0,
+      "tokens": 2136,
+      "error": null
+    },
+    {
+      "id": "units_sold",
+      "category": "aggregate",
+      "question": "How many units have we sold in total?",
+      "sql": "SELECT SUM(quantity) AS total_units_sold FROM orders WHERE status <> 'cancelled' LIMIT 500",
+      "plan": {
+        "intent": "total_units_sold",
+        "metrics": [
+          "units_sold"
+        ],
+        "filters": [],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "SUM(units)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "The question asks for the total number of units sold, which can be obtained by summing the 'units' (or quantity) column in the orders table. No filters, joins, or sorting are required."
+      },
+      "summary": "The query shows a total of **1,489 units** sold (excluding cancelled orders).",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3665.3,
+      "retries": 0,
+      "tokens": 2046,
+      "error": null
+    },
+    {
+      "id": "average_price",
+      "category": "aggregate",
+      "question": "What is the average product price?",
+      "sql": "SELECT AVG(price) AS avg_product_price FROM products LIMIT 1",
+      "plan": {
+        "intent": "average_product_price",
+        "metrics": [
+          "price"
+        ],
+        "filters": [],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [
+          "AVG(price)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question requests the average price of products, which can be obtained by applying the AVG aggregation to the price column in the products table."
+      },
+      "summary": "The average price of the products is **$170.73** (rounded to two decimal places).",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3498.9,
+      "retries": 0,
+      "tokens": 2021,
+      "error": null
+    },
+    {
+      "id": "price_range",
+      "category": "aggregate",
+      "question": "What are the lowest and highest product prices?",
+      "sql": "SELECT MIN(price) AS min_price, MAX(price) AS max_price FROM products LIMIT 500",
+      "plan": {
+        "intent": "get_price_extremes",
+        "metrics": [
+          "price"
+        ],
+        "filters": [],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [
+          "MIN(price)",
+          "MAX(price)"
+        ],
+        "sorting": null,
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question requests the lowest and highest product prices, which can be satisfied by computing the MIN and MAX of the price column in the products table. No filters or joins are needed."
+      },
+      "summary": "The lowest product price is **$9.49**, and the highest product price is **$1,899.99**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3541.7,
+      "retries": 0,
+      "tokens": 2109,
+      "error": null
+    },
+    {
+      "id": "products_per_category",
+      "category": "aggregate",
+      "question": "How many products are in each category?",
+      "sql": "SELECT category, COUNT(*) AS product_count FROM main.products GROUP BY category ORDER BY category LIMIT 500",
+      "plan": {
+        "intent": "count_products_by_category",
+        "metrics": [
+          "product_count"
+        ],
+        "filters": [],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(*) as product_count"
+        ],
+        "sorting": "category",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The query counts the number of products in the products table, grouping the result by the category column to show how many products belong to each category."
+      },
+      "summary": "According to the query result, the categories and their product counts are:\n\n- books: 5  \n- electronics: 8  \n- home: 6  \n- office: 6  \n- sports: 5",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 17339.5,
+      "retries": 0,
+      "tokens": 3390,
+      "error": null
+    },
+    {
+      "id": "customers_per_country",
+      "category": "aggregate",
+      "question": "How many customers are there in each country?",
+      "sql": "SELECT country, COUNT(*) AS customer_count FROM customers GROUP BY country ORDER BY country LIMIT 500",
+      "plan": {
+        "intent": "aggregate",
+        "metrics": [
+          "customer_id"
+        ],
+        "filters": [],
+        "tables": [
+          "customers"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(customer_id)"
+        ],
+        "sorting": "country",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the number of customers per country. This requires counting distinct customer IDs grouped by the 'country' column in the customers table. No filters or joins are needed, and the result can be sorted by country for readability."
+      },
+      "summary": "Here are the customer counts by country:\n\n- Brazil (BR): 3 customers  \n- Canada (CA): 8 customers  \n- Germany (DE): 9 customers  \n- India (IN): 10 customers  \n- Japan (JP): 4 customers  \n- Mexico (MX): 10 customers  \n- United Kingdom (UK): 13 customers  \n- United States (US): 23 customers  \n\nThese are all the countries returned by the query.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3319.1,
+      "retries": 0,
+      "tokens": 2365,
+      "error": null
+    },
+    {
+      "id": "orders_per_status",
+      "category": "aggregate",
+      "question": "Count the orders in each status.",
+      "sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status LIMIT 500",
+      "plan": {
+        "intent": "aggregate",
+        "metrics": [
+          "order_count"
+        ],
+        "filters": [],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(*)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question requests the count of orders for each status, so we need to aggregate the orders table by the status column and compute a COUNT of rows."
+      },
+      "summary": "The orders are distributed across four statuses:\n\n- **Completed:** 609 orders  \n- **Shipped:** 139 orders  \n- **Pending:** 87 orders  \n- **Cancelled:** 65 orders  \n\nThese counts come from the query that grouped all orders by their status. No other statuses appear in the result set.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 4294.9,
+      "retries": 0,
+      "tokens": 2279,
+      "error": null
+    },
+    {
+      "id": "ordering_customers",
+      "category": "aggregate",
+      "question": "How many different customers have placed at least one order?",
+      "sql": "SELECT COUNT(DISTINCT customer_id) AS distinct_customers FROM orders LIMIT 1",
+      "plan": {
+        "intent": "count_distinct_customers_with_orders",
+        "metrics": [
+          "distinct_customer_count"
+        ],
+        "filters": [],
+        "tables": [
+          "customers",
+          "orders"
+        ],
+        "joins": [
+          "customers.id = orders.customer_id"
+        ],
+        "aggregations": [
+          "COUNT(DISTINCT customers.id)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "Join the customers and orders tables on customers.id = orders.customer_id, then count the distinct customer IDs to determine how many unique customers have placed at least one order."
+      },
+      "summary": "There are **75 distinct customers** who have placed at least one order.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3662.4,
+      "retries": 0,
+      "tokens": 2155,
+      "error": null
+    },
+    {
+      "id": "large_orders",
+      "category": "aggregate",
+      "question": "How many orders had a quantity of 4 or more?",
+      "sql": "SELECT COUNT(*) AS order_count FROM orders WHERE quantity >= 4 LIMIT 500",
+      "plan": {
+        "intent": "count_orders",
+        "metrics": [
+          "order_count"
+        ],
+        "filters": [
+          {
+            "column": "quantity",
+            "op": ">=",
+            "value": "4"
+          }
+        ],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(*)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "Count the number of rows in the orders table where the quantity column is greater than or equal to 4."
+      },
+      "summary": "90 orders had a quantity of\u202f4\u202for more.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3681.4,
+      "retries": 0,
+      "tokens": 2124,
+      "error": null
+    },
+    {
+      "id": "revenue_by_category",
+      "category": "join",
+      "question": "What is the revenue for each product category?",
+      "sql": "SELECT p.category, SUM(o.quantity * o.unit_price) AS revenue FROM orders AS o JOIN products AS p ON o.product_id = p.id WHERE o.status <> 'cancelled' GROUP BY p.category ORDER BY revenue DESC LIMIT 500",
+      "plan": {
+        "intent": "retrieve_revenue_by_category",
+        "metrics": [
+          "revenue"
+        ],
+        "filters": [],
+        "tables": [
+          "orders",
+          "products"
+        ],
+        "joins": [
+          "orders.product_id = products.id"
+        ],
+        "aggregations": [
+          "SUM(orders.amount) AS revenue"
+        ],
+        "sorting": "revenue DESC",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "The question asks for total revenue broken down by product category, requiring a sum of order amounts grouped by the category field in the products table. This involves joining orders to products on product_id, aggregating the sum, and sorting the results by revenue."
+      },
+      "summary": "- electronics:\u202f$160,171.44  \n- office:\u202f$62,516.29  \n- sports:\u202f$20,108.93  \n- home:\u202f$18,952.18  \n- books:\u202f$8,173.14  \n\nThese values are the revenues returned for each product category in the query result.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 6488.2,
+      "retries": 0,
+      "tokens": 3819,
+      "error": null
+    },
+    {
+      "id": "revenue_by_country",
+      "category": "join",
+      "question": "What is the revenue for each customer country?",
+      "sql": "SELECT c.country, SUM(o.quantity * o.unit_price) AS revenue FROM customers AS c JOIN orders AS o ON c.id = o.customer_id WHERE o.status <> 'cancelled' GROUP BY c.country ORDER BY revenue DESC LIMIT 500",
+      "plan": {
+        "intent": "revenue_by_country",
+        "metrics": [
+          "revenue"
+        ],
+        "filters": [],
+        "tables": [
+          "customers",
+          "orders"
+        ],
+        "joins": [
+          "customers.customer_id = orders.customer_id"
+        ],
+        "aggregations": [
+          "SUM(orders.amount) AS revenue"
+        ],
+        "sorting": "revenue DESC",
+        "window_function": null,
+        "confidence": 0.97,
+        "needs_approval": false,
+        "explanation": "Join customers and orders on customer_id, group by customers.country, and sum the order amounts to calculate revenue for each customer country."
+      },
+      "summary": "Revenue by customer country (excluding cancelled orders):\n\n- US:\u202f66,881.60  \n- MX:\u202f46,610.79  \n- UK:\u202f39,055.02  \n- IN:\u202f38,803.00  \n- DE:\u202f26,289.44  \n- BR:\u202f23,043.44  \n- CA:\u202f19,209.55  \n- JP:\u202f10,029.14",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 6214.9,
+      "retries": 0,
+      "tokens": 4221,
+      "error": null
+    },
+    {
+      "id": "top_products_revenue",
+      "category": "join",
+      "question": "What are the top 5 products by revenue? Show name and revenue.",
+      "sql": "SELECT p.name, SUM(o.quantity * o.unit_price) AS revenue FROM products AS p JOIN orders AS o ON p.id = o.product_id WHERE o.status <> 'cancelled' GROUP BY p.id, p.name ORDER BY revenue DESC LIMIT 5",
+      "plan": {
+        "intent": "list_top_products_by_revenue",
+        "metrics": [
+          "product_name",
+          "revenue"
+        ],
+        "filters": [],
+        "tables": [
+          "products",
+          "orders"
+        ],
+        "joins": [
+          "products.product_id = orders.product_id"
+        ],
+        "aggregations": [
+          "SUM(orders.amount) AS revenue"
+        ],
+        "sorting": "revenue DESC LIMIT 5",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "To compute revenue per product we sum the order amounts, join products to orders on product_id, sort descending by the summed revenue, and limit to the top 5 rows, returning the product name and its revenue."
+      },
+      "summary": "The top five products by revenue (excluding cancelled orders) are:\n\n1. **Laptop Pro 16** \u2013\u202f$85,499.55  \n2. **4K Monitor** \u2013\u202f$36,369.00  \n3. **Standing Desk** \u2013\u202f$30,153.00  \n4. **Ergonomic Chair** \u2013\u202f$20,591.00  \n5. **Adjustable Dumbbells** \u2013\u202f$14,504.00.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 4562.7,
+      "retries": 0,
+      "tokens": 2650,
+      "error": null
+    },
+    {
+      "id": "top_products_units",
+      "category": "join",
+      "question": "Which 3 products sold the most units? Show name and units.",
+      "sql": "SELECT p.name, SUM(o.quantity) AS units FROM products AS p JOIN orders AS o ON o.product_id = p.id WHERE o.status <> 'cancelled' GROUP BY p.id, p.name ORDER BY units DESC LIMIT 3",
+      "plan": {
+        "intent": "top_n_products_by_units",
+        "metrics": [
+          "units"
+        ],
+        "filters": [],
+        "tables": [
+          "orders",
+          "products"
+        ],
+        "joins": [
+          "orders.product_id = products.id"
+        ],
+        "aggregations": [
+          "SUM(orders.quantity) AS units"
+        ],
+        "sorting": "units DESC",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "Join orders with products, sum the quantity per product to get total units sold, sort descending, and return the top 3 product names with their unit totals."
+      },
+      "summary": "The three products with the highest sold units are:\n\n- **4K Monitor** \u2013 81 units  \n- **Monitor Arm** \u2013 72 units  \n- **Designing Data Systems** \u2013 72 units  \n\n(Monitor Arm and Designing Data Systems are tied for second place.)",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3759.0,
+      "retries": 0,
+      "tokens": 2442,
+      "error": null
+    },
+    {
+      "id": "top_customers",
+      "category": "join",
+      "question": "Who are our top 5 customers by revenue? Show name and revenue.",
+      "sql": "SELECT c.name, SUM(o.quantity * o.unit_price) AS revenue FROM customers AS c JOIN orders AS o ON o.customer_id = c.id WHERE o.status <> 'cancelled' GROUP BY c.id, c.name ORDER BY revenue DESC LIMIT 5",
+      "plan": {
+        "intent": "retrieve_top_customers_by_revenue",
+        "metrics": [
+          "revenue"
+        ],
+        "filters": [],
+        "tables": [
+          "customers",
+          "orders"
+        ],
+        "joins": [
+          "customers.id = orders.customer_id"
+        ],
+        "aggregations": [
+          "SUM(orders.amount) AS revenue"
+        ],
+        "sorting": "revenue DESC LIMIT 5",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "Join customers with orders, sum the order amounts per customer to compute revenue, sort descending, and return the top 5 customers with their names and revenue."
+      },
+      "summary": "Your top five customers by revenue (excluding cancelled orders) are:\n\n- Farah\u202fNovak \u2013 **$14,230.91**  \n- Hana\u202fPatel \u2013 **$12,512.36**  \n- Sam\u202fKim \u2013 **$10,349.86**  \n- Alice\u202fOkafor \u2013 **$9,727.88**  \n- Dave\u202fGarcia \u2013 **$8,942.33**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 4002.0,
+      "retries": 0,
+      "tokens": 2665,
+      "error": null
+    },
+    {
+      "id": "best_category",
+      "category": "join",
+      "question": "Which category sells the most units?",
+      "sql": "SELECT p.category, SUM(o.quantity) AS units_sold FROM orders AS o JOIN products AS p ON o.product_id = p.id WHERE o.status <> 'cancelled' GROUP BY p.category ORDER BY units_sold DESC LIMIT 1",
+      "plan": {
+        "intent": "top_category_by_units_sold",
+        "metrics": [
+          "total_units"
+        ],
+        "filters": [],
+        "tables": [
+          "orders",
+          "products"
+        ],
+        "joins": [
+          "orders.product_id = products.id"
+        ],
+        "aggregations": [
+          "SUM(orders.quantity) AS total_units"
+        ],
+        "sorting": "total_units DESC",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "Join orders with products to obtain each product's category, sum the quantity sold per category, and sort descending to identify the category that sells the most units."
+      },
+      "summary": "The top\u2011selling category is **electronics**, with **432 units** sold (excluding cancelled orders). This is the highest total among all categories.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3956.1,
+      "retries": 0,
+      "tokens": 2328,
+      "error": null
+    },
+    {
+      "id": "books_units",
+      "category": "join",
+      "question": "How many units of books have we sold?",
+      "sql": "SELECT SUM(o.quantity) AS units_sold FROM orders AS o JOIN products AS p ON o.product_id = p.id WHERE p.category = 'books' AND o.status <> 'cancelled' LIMIT 1",
+      "plan": {
+        "intent": "aggregate",
+        "metrics": [
+          "total_units_sold"
+        ],
+        "filters": [
+          {
+            "column": "products.category",
+            "op": "=",
+            "value": "books"
+          }
+        ],
+        "tables": [
+          "orders",
+          "products"
+        ],
+        "joins": [
+          "orders.product_id = products.id"
+        ],
+        "aggregations": [
+          "SUM(orders.quantity)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the total number of units sold for books. This requires summing the quantity field from the orders table, filtered to rows where the related product's category is 'books', joining orders to products on product_id."
+      },
+      "summary": "The query shows that **186 units of books** have been sold (excluding any orders with a status of \u201ccancelled\u201d).",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3968.6,
+      "retries": 0,
+      "tokens": 2280,
+      "error": null
+    },
+    {
+      "id": "us_revenue",
+      "category": "join",
+      "question": "What revenue came from customers in the US?",
+      "sql": "SELECT COALESCE(SUM(o.quantity * o.unit_price), 0) AS revenue FROM orders AS o JOIN customers AS c ON o.customer_id = c.id WHERE c.country = 'US' AND o.status <> 'cancelled' LIMIT 500",
+      "plan": {
+        "intent": "retrieve_total_revenue_by_customer_location",
+        "metrics": [
+          "total_revenue"
+        ],
+        "filters": [
+          {
+            "column": "customers.country",
+            "op": "=",
+            "value": "US"
+          }
+        ],
+        "tables": [
+          "customers",
+          "orders"
+        ],
+        "joins": [
+          "customers.customer_id = orders.customer_id"
+        ],
+        "aggregations": [
+          "SUM(orders.amount) AS total_revenue"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "The query sums the order amounts (revenue) for all orders placed by customers whose country is 'US', requiring a join between customers and orders on customer_id."
+      },
+      "summary": "The total revenue from customers in the United\u202fUS (excluding cancelled orders) is **$66,881.60**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3703.3,
+      "retries": 0,
+      "tokens": 2262,
+      "error": null
+    },
+    {
+      "id": "yoga_mat_buyers",
+      "category": "join",
+      "question": "How many different customers bought the Yoga Mat?",
+      "sql": "SELECT COUNT(DISTINCT o.customer_id) AS customer_count FROM orders AS o JOIN products AS p ON o.product_id = p.id WHERE p.name = 'Yoga Mat' AND o.status <> 'cancelled' LIMIT 1",
+      "plan": {
+        "intent": "count_distinct_customers",
+        "metrics": [
+          "distinct_customer_count"
+        ],
+        "filters": [
+          {
+            "column": "products.name",
+            "op": "=",
+            "value": "Yoga Mat"
+          }
+        ],
+        "tables": [
+          "customers",
+          "orders",
+          "products"
+        ],
+        "joins": [
+          "customers.id = orders.customer_id",
+          "orders.product_id = products.id"
+        ],
+        "aggregations": [
+          "COUNT(DISTINCT customers.id)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the number of unique customers who purchased the product named 'Yoga Mat'. This requires joining the customers, orders, and products tables, filtering on the product name, and counting distinct customer IDs."
+      },
+      "summary": "24 different customers purchased the Yoga\u202fMat (excluding any orders that were cancelled).",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3569.5,
+      "retries": 0,
+      "tokens": 2380,
+      "error": null
+    },
+    {
+      "id": "most_orders_count",
+      "category": "join",
+      "question": "What is the highest number of orders placed by any single customer?",
+      "sql": "SELECT MAX(order_count) AS max_orders FROM (SELECT customer_id, COUNT(*) AS order_count FROM orders GROUP BY customer_id) AS sub LIMIT 1",
+      "plan": {
+        "intent": "max_orders_per_customer",
+        "metrics": [
+          "order_count"
+        ],
+        "filters": [],
+        "tables": [
+          "customers",
+          "orders"
+        ],
+        "joins": [
+          "customers.id=orders.customer_id"
+        ],
+        "aggregations": [
+          "COUNT(orders.id) as order_count",
+          "MAX(order_count)"
+        ],
+        "sorting": "DESC",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "Join customers with orders on customer_id, count orders per customer, then return the highest count."
+      },
+      "summary": "The highest number of orders placed by a single customer is **20**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3728.1,
+      "retries": 0,
+      "tokens": 2345,
+      "error": null
+    },
+    {
+      "id": "japan_orders",
+      "category": "join",
+      "question": "How many orders came from customers in Japan (JP)?",
+      "sql": "SELECT COUNT(*) AS order_count FROM orders AS o JOIN customers AS c ON o.customer_id = c.id WHERE c.country = 'JP' LIMIT 1",
+      "plan": {
+        "intent": "count_orders_by_country",
+        "metrics": [
+          "order_count"
+        ],
+        "filters": [
+          {
+            "column": "customers.country",
+            "op": "=",
+            "value": "JP"
+          }
+        ],
+        "tables": [
+          "customers",
+          "orders"
+        ],
+        "joins": [
+          "orders.customer_id = customers.id"
+        ],
+        "aggregations": [
+          "COUNT(orders.id)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the number of orders placed by customers located in Japan. This requires joining the orders table to the customers table on the customer identifier, filtering customers where the country equals 'JP', and counting the matching order records."
+      },
+      "summary": "There were **42 orders** placed by customers whose country is Japan (JP).",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3490.1,
+      "retries": 0,
+      "tokens": 2244,
+      "error": null
+    },
+    {
+      "id": "electronics_orders_us",
+      "category": "join",
+      "question": "How many electronics orders were placed by US customers?",
+      "sql": "SELECT COUNT(*) AS electronics_orders FROM orders AS o JOIN customers AS c ON o.customer_id = c.id JOIN products AS p ON o.product_id = p.id WHERE c.country = 'US' AND LOWER(p.category) = 'electronics' AND o.status <> 'cancelled' LIMIT 1",
+      "plan": {
+        "intent": "order_count",
+        "metrics": [
+          "order_count"
+        ],
+        "filters": [
+          {
+            "column": "products.category",
+            "op": "=",
+            "value": "electronics"
+          },
+          {
+            "column": "customers.country",
+            "op": "=",
+            "value": "US"
+          }
+        ],
+        "tables": [
+          "customers",
+          "orders",
+          "products"
+        ],
+        "joins": [
+          "orders.customer_id = customers.id",
+          "orders.product_id = products.id"
+        ],
+        "aggregations": [
+          "COUNT(orders.id)"
+        ],
+        "sorting": null,
+        "window_function": null,
+        "confidence": 0.96,
+        "needs_approval": false,
+        "explanation": "Join orders with customers to restrict to US customers and with products to restrict to the 'electronics' category, then count the resulting orders."
+      },
+      "summary": "There were **64** electronics orders placed by customers in the United\u202fStates (excluding cancelled orders).",
+      "correct": false,
+      "faithful": true,
+      "latency_ms": 4804.2,
+      "retries": 0,
+      "tokens": 2477,
+      "error": null
+    },
+    {
+      "id": "orders_2025",
+      "category": "time",
+      "question": "How many orders were placed in 2025?",
+      "sql": "SELECT COUNT(*) AS orders_2025 FROM orders WHERE created_at >= '2025-01-01' AND created_at < '2026-01-01' LIMIT 1",
+      "plan": {
+        "intent": "count_orders",
+        "metrics": [
+          "order_count"
+        ],
+        "filters": [
+          {
+            "column": "order_date",
+            "op": "=",
+            "value": "2025"
+          }
+        ],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(*)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the total number of orders placed in the year 2025, which can be obtained by counting rows in the orders table where the order_date falls in 2025."
+      },
+      "summary": "There were **472 orders** placed in 2025, according to the query results.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 4145.3,
+      "retries": 0,
+      "tokens": 2248,
+      "error": null
+    },
+    {
+      "id": "revenue_2026",
+      "category": "time",
+      "question": "What was the revenue in 2026?",
+      "sql": "SELECT SUM(o.quantity * o.unit_price) AS revenue FROM orders AS o WHERE o.status <> 'cancelled' AND STRFTIME('%Y', o.created_at) = '2026' LIMIT 1",
+      "plan": {
+        "intent": "calculate_revenue",
+        "metrics": [
+          "revenue"
+        ],
+        "filters": [
+          {
+            "column": "order_date",
+            "op": "year_eq",
+            "value": "2026"
+          }
+        ],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "SUM(amount) AS revenue"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "Revenue is derived by summing the order amounts from the orders table for all records where the order date falls in the year 2026."
+      },
+      "summary": "The total revenue for 2026 (excluding cancelled orders) was **$115,488.76**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3537.2,
+      "retries": 0,
+      "tokens": 2287,
+      "error": null
+    },
+    {
+      "id": "revenue_by_year",
+      "category": "time",
+      "question": "Show revenue by year.",
+      "sql": "SELECT STRFTIME('%Y', o.created_at) AS year, SUM(o.quantity * o.unit_price) AS revenue FROM orders AS o WHERE o.status <> 'cancelled' GROUP BY year ORDER BY year LIMIT 500",
+      "plan": {
+        "intent": "revenue_by_year",
+        "metrics": [
+          "revenue"
+        ],
+        "filters": [],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "SUM(total_amount) AS revenue",
+          "GROUP BY YEAR(order_date)"
+        ],
+        "sorting": "YEAR(order_date) DESC",
+        "window_function": null,
+        "confidence": 0.97,
+        "needs_approval": false,
+        "explanation": "The user asks for revenue broken down by year. This can be satisfied by summing the total_amount column from the orders table and grouping the result by the year extracted from the order_date column. No additional filters or joins are required."
+      },
+      "summary": "The revenue from non\u2011cancelled orders was:\n\n- **2025:**\u202f$154,433.22  \n- **2026:**\u202f$115,488.76  \n\nThese are the only years present in the query results.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 4200.4,
+      "retries": 0,
+      "tokens": 2532,
+      "error": null
+    },
+    {
+      "id": "monthly_orders_2026",
+      "category": "time",
+      "question": "Show the number of orders for each month of 2026.",
+      "sql": "SELECT STRFTIME('%Y-%m', created_at) AS month, COUNT(*) AS order_count FROM orders WHERE STRFTIME('%Y', created_at) = '2026' GROUP BY month ORDER BY month LIMIT 500",
+      "plan": {
+        "intent": "aggregate",
+        "metrics": [
+          "COUNT(order_id) AS order_count"
+        ],
+        "filters": [
+          {
+            "column": "order_date",
+            "op": "between",
+            "value": "2026-01-01 AND 2026-12-31"
+          }
+        ],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "GROUP BY EXTRACT(MONTH FROM order_date)"
+        ],
+        "sorting": "EXTRACT(MONTH FROM order_date) ASC",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The user asks for the number of orders per month in 2026. This requires counting order_id rows in the orders table, filtering order_date to the year 2026, grouping by the month extracted from order_date, and sorting the result chronologically."
+      },
+      "summary": "Here are the orders placed each month in\u202f2026 (the query returned the first 11 months; December had no orders in the data):\n\n- Jan\u202f2026:\u202f37 orders  \n- Feb\u202f2026:\u202f31 orders  \n- Mar\u202f2026:\u202f47 orders\u202f**(highest)**  \n- Apr\u202f2026:\u202f37 orders  \n- May\u202f2026:\u202f36 orders  \n- Jun\u202f2026:\u202f43 orders  \n- Jul\u202f2026:\u202f36 orders  \n- Aug\u202f2026:\u202f44 orders  \n- Sep\u202f2026:\u202f35 orders  \n- Oct\u202f2026:\u202f40 orders  \n- Nov\u202f2026:\u202f42 orders  \n\nNo rows were returned for Dec\u202f2026, indicating no orders were recorded for that month.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 4662.9,
+      "retries": 0,
+      "tokens": 2985,
+      "error": null
+    },
+    {
+      "id": "monthly_revenue_2025",
+      "category": "time",
+      "question": "Show the monthly revenue trend for 2025.",
+      "sql": "SELECT STRFTIME('%Y-%m', o.created_at) AS month, SUM(o.quantity * o.unit_price) AS revenue FROM orders AS o WHERE o.status <> 'cancelled' AND STRFTIME('%Y', o.created_at) = '2025' GROUP BY month ORDER BY month LIMIT 500",
+      "plan": {
+        "intent": "show_monthly_revenue_trend",
+        "metrics": [
+          "revenue"
+        ],
+        "filters": [
+          {
+            "column": "orders.order_date",
+            "op": ">=",
+            "value": "2025-01-01"
+          },
+          {
+            "column": "orders.order_date",
+            "op": "<=",
+            "value": "2025-12-31"
+          }
+        ],
+        "tables": [
+          "orders",
+          "products"
+        ],
+        "joins": [
+          "orders.product_id = products.id"
+        ],
+        "aggregations": [
+          "DATE_TRUNC('month', orders.order_date) AS month",
+          "SUM(orders.quantity * products.price) AS revenue"
+        ],
+        "sorting": "month ASC",
+        "window_function": null,
+        "confidence": 0.96,
+        "needs_approval": false,
+        "explanation": "Filter orders to the year 2025, join with products to obtain unit prices, group by month, sum quantity\u202f\u00d7\u202fprice to compute monthly revenue, and sort the results chronologically."
+      },
+      "summary": "Here\u2019s the monthly revenue for 2025 (all months are included):\n\n- Jan\u202f2025: **$23,939.22** (highest month)  \n- Feb\u202f2025: $13,525.24  \n- Mar\u202f2025: $18,526.62  \n- Apr\u202f2025: $4,862.28  \n- May\u202f2025: **$4,064.69** (lowest month)  \n- Jun\u202f2025: $19,605.87  \n- Jul\u202f2025: $7,662.52  \n- Aug\u202f2025: $14,292.49  \n- Sep\u202f2025: $12,534.63  \n- Oct\u202f2025: $10,098.37  \n- Nov\u202f2025: $10,305.15  \n- Dec\u202f2025: $15,016.14  \n\nRevenue started strong in January, fell sharply through April\u2011May, recovered in June, and then fluctuated between roughly $7\u201115\u202fK for the rest of the year.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 5674.3,
+      "retries": 0,
+      "tokens": 3733,
+      "error": null
+    },
+    {
+      "id": "march_2026_orders",
+      "category": "time",
+      "question": "How many orders were placed in March 2026?",
+      "sql": "SELECT COUNT(*) AS orders_in_march FROM orders WHERE created_at >= '2026-03-01' AND created_at < '2026-04-01' LIMIT 500",
+      "plan": {
+        "intent": "count_orders",
+        "metrics": [
+          "order_id"
+        ],
+        "filters": [
+          {
+            "column": "order_date",
+            "op": "between",
+            "value": "2026-03-01,2026-03-31"
+          }
+        ],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(order_id)"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the total number of orders placed during March 2026. This requires counting rows in the orders table where the order_date falls between 2026-03-01 and 2026-03-31. No joins or additional sorting are needed."
+      },
+      "summary": "The query returned **47** orders placed between\u202f2026\u201103\u201101\u202fand\u202f2026\u201104\u201101. This is the total number of orders recorded for March\u202f2026.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3596.9,
+      "retries": 0,
+      "tokens": 2249,
+      "error": null
+    },
+    {
+      "id": "latest_order",
+      "category": "time",
+      "question": "When was the most recent order placed?",
+      "sql": "SELECT MAX(created_at) AS most_recent_order_date FROM orders LIMIT 1",
+      "plan": {
+        "intent": "retrieve_most_recent_order_date",
+        "metrics": [
+          "order_date"
+        ],
+        "filters": [],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "max(order_date)"
+        ],
+        "sorting": "order_date DESC",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question asks for the date of the most recent order, which requires selecting the maximum order_date from the orders table. No filters or joins are needed."
+      },
+      "summary": "The most recent order was placed on **2026\u201111\u201130 at 15:59**.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3373.2,
+      "retries": 0,
+      "tokens": 2038,
+      "error": null
+    },
+    {
+      "id": "best_month",
+      "category": "time",
+      "question": "Which month had the highest revenue?",
+      "sql": "SELECT STRFTIME('%Y-%m', created_at) AS month, SUM(quantity * unit_price) AS revenue FROM orders WHERE status <> 'cancelled' GROUP BY month ORDER BY revenue DESC LIMIT 1",
+      "plan": {
+        "intent": "identify_month_with_highest_revenue",
+        "metrics": [
+          "revenue"
+        ],
+        "filters": [],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "SUM(revenue) BY month"
+        ],
+        "sorting": "revenue DESC",
+        "window_function": null,
+        "confidence": 0.97,
+        "needs_approval": false,
+        "explanation": "Revenue is summed per month from the orders table and sorted descending to find the month with the maximum total revenue."
+      },
+      "summary": "The month with the highest revenue was **January\u202f2025**, generating **$23,939.22** in revenue.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3920.3,
+      "retries": 0,
+      "tokens": 2342,
+      "error": null
+    },
+    {
+      "id": "never_ordered_products",
+      "category": "advanced",
+      "question": "Which products have never been ordered?",
+      "sql": "SELECT p.id, p.name, p.category FROM products AS p LEFT JOIN orders AS o ON o.product_id = p.id WHERE o.id IS NULL LIMIT 500",
+      "plan": {
+        "intent": "list",
+        "metrics": [
+          "product_id",
+          "product_name"
+        ],
+        "filters": [
+          {
+            "column": "order_id",
+            "op": "is null",
+            "value": null
+          }
+        ],
+        "tables": [
+          "products",
+          "orders"
+        ],
+        "joins": [
+          "products LEFT JOIN orders ON products.product_id = orders.product_id"
+        ],
+        "aggregations": [],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "A left join between products and orders is used; rows where the joined order_id is null indicate products that have never appeared in any order."
+      },
+      "summary": "The query returned the following products that have no matching order records (within the 500\u2011row limit shown):\n\n| id | name               | category |\n|----|--------------------|----------|\n| 29 | Python Patterns    | books    |\n| 30 | Clean Architecture | books    |\n\nThese rows indicate that, in the result set, these two products have never been ordered.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 6481.0,
+      "retries": 0,
+      "tokens": 3740,
+      "error": null
+    },
+    {
+      "id": "never_ordered_customers",
+      "category": "advanced",
+      "question": "Which customers have never placed an order?",
+      "sql": "SELECT c.id, c.email, c.name, c.country FROM main.customers AS c LEFT JOIN main.orders AS o ON c.id = o.customer_id WHERE o.id IS NULL LIMIT 500",
+      "plan": {
+        "intent": "retrieve_customers_without_orders",
+        "metrics": [
+          "customer_id",
+          "customer_name"
+        ],
+        "filters": [
+          {
+            "column": "order_id",
+            "op": "is null",
+            "value": null
+          }
+        ],
+        "tables": [
+          "customers",
+          "orders"
+        ],
+        "joins": [
+          "customers.id = orders.customer_id (LEFT JOIN)"
+        ],
+        "aggregations": [],
+        "sorting": "customer_id ASC",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "A LEFT JOIN from customers to orders on the customer ID retains all customers. Filtering where the joined order_id is NULL isolates customers that have never placed an order."
+      },
+      "summary": "The query found five customers who have never placed an order (showing the first\u202f5 of up to\u202f500 results):\n\n| ID | Email | Name | Country |\n|----|------------------------------|----------------|----------|\n| 76 | priya.novak@example.com | Priya Novak | CA |\n| 77 | quinn.okafor@example.com | Quinn Okafor | US |\n| 78 | julia.muller@example.com | Julia Muller | DE |\n| 79 | hana.rossi@example.com | Hana Rossi | US |\n| 80 | dave.kim@example.com | Dave Kim | UK |\n\nThese customers appear in the\u202fcustomers\u202ftable but have no matching rows in the\u202forders\u202ftable.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3618.5,
+      "retries": 0,
+      "tokens": 2759,
+      "error": null
+    },
+    {
+      "id": "above_average_price",
+      "category": "advanced",
+      "question": "Which products are priced above the average product price?",
+      "sql": "SELECT id, name, price FROM products WHERE price > (SELECT AVG(price) FROM products) LIMIT 500",
+      "plan": {
+        "intent": "list_products",
+        "metrics": [
+          "product_name",
+          "price"
+        ],
+        "filters": [
+          {
+            "column": "price",
+            "op": ">",
+            "value": "AVG(price)"
+          }
+        ],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [
+          "AVG(price)"
+        ],
+        "sorting": null,
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The question requests all products whose price exceeds the average product price. This requires calculating the average price (aggregation) on the products table and then filtering rows where the product's price is greater than that average. No joins with other tables are needed."
+      },
+      "summary": "The following products have prices higher than the overall average price:\n\n- Laptop\u202fPro\u202f16 \u2013\u202f$1,899.99  \n- 4K\u202fMonitor \u2013\u202f$449.00  \n- Noise\u202fCancelling\u202fHeadphones \u2013\u202f$299.00  \n- Air\u202fPurifier \u2013\u202f$189.00  \n- Standing\u202fDesk \u2013\u202f$529.00  \n- Ergonomic\u202fChair \u2013\u202f$349.00  \n- Adjustable\u202fDumbbells \u2013\u202f$259.00  \n\nThese seven items are the ones returned by the query as exceeding the average product price.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 6755.9,
+      "retries": 0,
+      "tokens": 2761,
+      "error": null
+    },
+    {
+      "id": "frequent_customers",
+      "category": "advanced",
+      "question": "Which customers have placed more than 18 orders? Show name and order count.",
+      "sql": "SELECT c.name, COUNT(o.id) AS order_count FROM customers AS c JOIN orders AS o ON o.customer_id = c.id GROUP BY c.id, c.name HAVING COUNT(o.id) > 18 ORDER BY order_count DESC LIMIT 500",
+      "plan": {
+        "intent": "retrieve_customers_with_order_threshold",
+        "metrics": [
+          "order_count"
+        ],
+        "filters": [
+          {
+            "column": "order_count",
+            "op": ">",
+            "value": "18"
+          }
+        ],
+        "tables": [
+          "customers",
+          "orders"
+        ],
+        "joins": [
+          "customers.id = orders.customer_id"
+        ],
+        "aggregations": [
+          "COUNT(orders.id) as order_count"
+        ],
+        "sorting": "order_count DESC",
+        "window_function": null,
+        "confidence": 0.99,
+        "needs_approval": false,
+        "explanation": "The query needs to join customers and orders on the customer ID, count the number of orders per customer, filter for counts greater than 18, and return the customer name with the order count, sorted by the count descending."
+      },
+      "summary": "The customers with more than\u202f18 orders are:\n\n- Tara\u202fMuller \u2013 20 orders  \n- Marco\u202fHaddad \u2013 20 orders  \n- Hana\u202fSilva \u2013 20 orders  \n- Omar\u202fHaddad \u2013 19 orders  \n\nThese are the only customers meeting the >18\u2011order threshold in the query results.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3926.7,
+      "retries": 0,
+      "tokens": 2661,
+      "error": null
+    },
+    {
+      "id": "big_categories",
+      "category": "advanced",
+      "question": "Which categories have more than 5 products?",
+      "sql": "SELECT category, COUNT(*) AS product_count FROM products GROUP BY category HAVING COUNT(*) > 5 ORDER BY category LIMIT 500",
+      "plan": {
+        "intent": "list_categories_with_product_counts",
+        "metrics": [
+          "category",
+          "product_count"
+        ],
+        "filters": [
+          {
+            "column": "product_count",
+            "op": ">",
+            "value": "5"
+          }
+        ],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT(product_id) AS product_count"
+        ],
+        "sorting": "product_count DESC",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "The question asks for product categories that contain more than five products. This requires counting the number of products per category in the 'products' table, filtering the aggregated count to be greater than 5, and returning the category names (and optionally the counts). No joins with other tables are needed."
+      },
+      "summary": "The categories with more than\u202f5 products are:\n\n- **electronics** \u2013 8 products  \n- **home** \u2013 6 products  \n- **office** \u2013 6 products  \n\nThese are the only categories meeting the >5 product threshold in the data.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 7546.2,
+      "retries": 0,
+      "tokens": 2268,
+      "error": null
+    },
+    {
+      "id": "priciest_per_category",
+      "category": "advanced",
+      "question": "What is the most expensive product in each category? Show category, name and price.",
+      "sql": "SELECT p.category, p.name, p.price FROM products AS p JOIN (SELECT category, MAX(price) AS max_price FROM products GROUP BY category) AS mp ON p.category = mp.category AND p.price = mp.max_price LIMIT 500",
+      "plan": {
+        "intent": "retrieve_top_product_per_category",
+        "metrics": [
+          "price"
+        ],
+        "filters": [],
+        "tables": [
+          "products"
+        ],
+        "joins": [],
+        "aggregations": [
+          "max(price) per category"
+        ],
+        "sorting": "price DESC",
+        "window_function": null,
+        "confidence": 0.98,
+        "needs_approval": false,
+        "explanation": "The query needs to group products by their category, compute the maximum price within each group, and return the category, product name, and price of the product with that maximum price. Only the products table is required; no joins or filters are needed."
+      },
+      "summary": "The most expensive product in each category is:\n\n- **electronics** \u2013 *Laptop\u202fPro\u202f16* at **$1,899.99**  \n- **home** \u2013 *Air\u202fPurifier* at **$189.00**  \n- **office** \u2013 *Standing\u202fDesk* at **$529.00**  \n- **sports** \u2013 *Adjustable\u202fDumbbells* at **$259.00**  \n- **books** \u2013 *Designing\u202fData\u202fSystems* at **$54.99**  \n\nThese are the highest\u2011priced items returned for each category.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3975.4,
+      "retries": 0,
+      "tokens": 2687,
+      "error": null
+    },
+    {
+      "id": "cancellation_rate",
+      "category": "advanced",
+      "question": "What percentage of orders were cancelled?",
+      "sql": "SELECT SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS cancelled_percentage FROM orders LIMIT 1",
+      "plan": {
+        "intent": "percentage_calculation",
+        "metrics": [
+          "cancelled_orders_percentage"
+        ],
+        "filters": [],
+        "tables": [
+          "orders"
+        ],
+        "joins": [],
+        "aggregations": [
+          "COUNT_TOTAL_ORDERS",
+          "COUNT_CANCELLED_ORDERS"
+        ],
+        "sorting": "",
+        "window_function": null,
+        "confidence": 0.97,
+        "needs_approval": false,
+        "explanation": "The question asks for the proportion of orders that were cancelled. This can be derived from the 'orders' table by counting all rows (total orders) and counting rows where the order status indicates cancellation (e.g., status = 'cancelled'). The percentage is (cancelled count / total count) * 100. No joins or additional filters are required."
+      },
+      "summary": "7.22\u202f% of the orders were cancelled.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 4791.8,
+      "retries": 0,
+      "tokens": 2423,
+      "error": null
+    },
+    {
+      "id": "big_spending_countries",
+      "category": "advanced",
+      "question": "Which countries generated more than 20000 in revenue? Show country and revenue.",
+      "sql": "SELECT c.country, SUM(o.quantity * o.unit_price) AS revenue FROM customers AS c JOIN orders AS o ON o.customer_id = c.id WHERE o.status <> 'cancelled' GROUP BY c.country HAVING SUM(o.quantity * o.unit_price) > 20000 ORDER BY revenue DESC LIMIT 500",
+      "plan": {
+        "intent": "list_countries_by_revenue",
+        "metrics": [
+          "revenue"
+        ],
+        "filters": [
+          {
+            "column": "revenue",
+            "op": ">",
+            "value": "20000"
+          }
+        ],
+        "tables": [
+          "customers",
+          "orders"
+        ],
+        "joins": [
+          "customers.customer_id = orders.customer_id"
+        ],
+        "aggregations": [
+          "SUM(orders.amount) AS revenue"
+        ],
+        "sorting": "revenue DESC",
+        "window_function": null,
+        "confidence": 0.95,
+        "needs_approval": false,
+        "explanation": "Join customers to orders on customer_id, group by customers.country, sum the order amounts as revenue, filter groups where revenue exceeds 20000, and sort the results by revenue descending."
+      },
+      "summary": "The query returned six countries with revenue over\u202f20,000:\n\n| Country | Revenue |\n|---------|---------|\n| US |\u202f66,881.60 |\n| MX |\u202f46,610.79 |\n| UK |\u202f39,055.02 |\n| IN |\u202f38,803.00 |\n| DE |\u202f26,289.44 |\n| BR |\u202f23,043.44 |\n\nThese are all the countries that met the\u202f>\u202f20,000 revenue condition.",
+      "correct": true,
+      "faithful": true,
+      "latency_ms": 3918.6,
+      "retries": 0,
+      "tokens": 2802,
+      "error": null
+    }
+  ]
+}

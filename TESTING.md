@@ -1,13 +1,37 @@
 # Testing the AI SQL Agent
 
-This guide walks through validating the full stack through the Streamlit UI
-and the backend API. The default datasource (`default`) is a seeded SQLite
-database with three tables: `products` (6 rows), `customers` (5 rows), and
-`orders` (8 rows).
+This guide covers the automated tests, the live eval and a manual walk through
+the UI. The demo database has `products` (30 rows), `customers` (80) and
+`orders` (900), dated January 2025 to November 2026.
+
+## Automated tests (no API key)
+
+```powershell
+uv sync --extra dev --extra ui
+uv run pytest
+uv run ruff check .
+```
+
+## Live eval (uses your Groq key)
+
+```powershell
+uv run python -m tests.eval.run_eval --pace 20
+```
+
+It builds its own copy of the demo data, asks 50 questions, compares the values
+with reference queries and writes `evals/results.json`. `--pace` keeps within
+free-tier rate limits, and `--resume` continues an interrupted run.
+
+## Hosted demo, locally
+
+```powershell
+uv run streamlit run demo/streamlit_app.py
+```
 
 ## Prerequisites
 
-1. Backend is running:
+1. `data.db` exists (`uv run python -m backend.database.demo`) and `.env` sets
+   `DATASOURCE_URL=sqlite:///./data.db`. Then the backend is running:
 
    ```powershell
    uv run ai-sql-agent
@@ -21,30 +45,16 @@ database with three tables: `products` (6 rows), `customers` (5 rows), and
 
 3. Open http://localhost:8501.
 
-### Port 8000 conflict (important)
+### Port 8000 already in use
 
-A Chroma server from the `ai-support-ops` project (bound to `127.0.0.1:8000`)
-can shadow the backend on `localhost:8000`, causing the UI to show
-"Backend unreachable". Fix with either:
+```powershell
+$env:PORT=8001; uv run ai-sql-agent
+# in a second terminal:
+$env:AI_SQL_AGENT_API="http://localhost:8001/api/v1"
+uv run streamlit run streamlit_app.py
+```
 
-- Stop Chroma:
-
-  ```powershell
-  Stop-Process -Id 2892 -Force
-  ```
-
-  or
-
-- Run the backend (and UI) on a free port:
-
-  ```powershell
-  $env:PORT=8001; uv run ai-sql-agent
-  # in a second terminal:
-  $env:AI_SQL_AGENT_API="http://localhost:8001/api/v1"
-  uv run streamlit run streamlit_app.py
-  ```
-
-Confirm the sidebar shows `Backend: ok` before testing.
+Confirm the sidebar shows `Backend healthy` before testing.
 
 ## What you should see
 

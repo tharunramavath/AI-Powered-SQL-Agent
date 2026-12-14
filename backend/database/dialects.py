@@ -87,7 +87,20 @@ def detect_dialect(url: str) -> DialectInfo | None:
     return None
 
 
-def normalize_sql_for_dialect(sql: str, sqlglot_dialect: str) -> str:
+def sqlglot_dialect_name(dialect: str) -> str:
+    """Return SQLGlot's name for a canonical dialect name.
+
+    Args:
+        dialect: Canonical name ("postgresql", "mssql", ...) or a SQLGlot name.
+
+    Returns:
+        The SQLGlot dialect name; unknown names are returned unchanged.
+    """
+    info = DIALECT_INFO.get(dialect)
+    return info.sqlglot_dialect if info else dialect
+
+
+def normalize_sql_for_dialect(sql: str, dialect: str) -> str:
     """Normalize a SQL statement to the target dialect using SQLGlot.
 
     Used to adapt the LLM-generated SQL (usually PostgreSQL-ish) to the
@@ -95,7 +108,7 @@ def normalize_sql_for_dialect(sql: str, sqlglot_dialect: str) -> str:
 
     Args:
         sql: The generated SQL.
-        sqlglot_dialect: The SQLGlot dialect name for the target database.
+        dialect: Canonical or SQLGlot dialect name of the target database.
 
     Returns:
         The normalized SQL string. Returns the input unchanged if the
@@ -106,7 +119,13 @@ def normalize_sql_for_dialect(sql: str, sqlglot_dialect: str) -> str:
 
         from sqlglot import transpile
 
-        normalized = transpile(sql, read="postgres", write=sqlglot_dialect)[0]
+        target = sqlglot_dialect_name(dialect)
+        if target == "postgres":
+            return sql
+        # The T-SQL reader accepts both TOP and LIMIT; the Postgres reader
+        # rejects TOP and brackets.
+        source = "tsql" if target == "tsql" else "postgres"
+        normalized = transpile(sql, read=source, write=target)[0]
         # Parsing as Postgres materializes its default NULL ordering into the
         # output (NULLS FIRST for DESC, NULLS LAST for ASC). That silently
         # changes row order vs. the target dialect and is a syntax error on

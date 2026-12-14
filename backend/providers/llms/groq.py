@@ -19,7 +19,7 @@ class GroqLLMProvider(BaseLangChainLLM):
         self,
         *,
         api_key: str,
-        model: str = "llama-3.3-70b-versatile",
+        model: str = "openai/gpt-oss-120b",
         temperature: float = 0.1,
         max_tokens: int = 4096,
     ):
@@ -27,7 +27,7 @@ class GroqLLMProvider(BaseLangChainLLM):
 
         Args:
             api_key: Groq API key.
-            model: Groq model id (e.g. llama-3.3-70b-versatile).
+            model: Groq model id (e.g. openai/gpt-oss-120b).
             temperature: Sampling temperature.
             max_tokens: Max completion tokens.
         """

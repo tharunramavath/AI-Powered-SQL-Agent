@@ -1,60 +1,50 @@
 # ============================================================
-# AI SQL Agent - multi-stage production image
-# Stage 1: build wheel with uv
-# Stage 2: slim runtime
+# AI SQL Agent image: runs the API (default) or the Streamlit UI.
+#   docker build -t ai-sql-agent .
+#   docker run -p 8000:8000 -e GROQ_API_KEY=... ai-sql-agent
+# Without DATASOURCE_URL it queries the bundled SQLite demo data.
 # ============================================================
 
-FROM ghcr.io/astral-sh/uv:0.5-python3.12 AS builder
+FROM python:3.12-slim AS builder
 
-WORKDIR /build
+COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /usr/local/bin/uv
+WORKDIR /app
+ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
+    UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1
 
-# Install project (build-time only deps)
+# The virtualenv is built at the same path it runs from.
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --locked --no-install-project --no-dev
-
-# Copy sources and build the wheel
-COPY backend ./backend
-RUN uv build --wheel --no-sources -o /dist
+RUN uv sync --locked --no-dev --no-install-project \
+    --extra ui --extra db-postgres --extra cache-redis --extra otel
 
 # ------------------------------------------------------------
 FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
+    PYTHONPATH=/app \
+    PATH=/app/.venv/bin:$PATH \
+    HOME=/tmp
 
 WORKDIR /app
 
-# Runtime system packages (gcc for psycopg binary is not needed, but keep
-# minimal set for common dialects; pyodbc needs unixodbc).
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        curl \
-        unixodbc \
-        unixodbc-dev \
-    && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /app/.venv /app/.venv
+COPY backend ./backend
+COPY demo ./demo
+COPY evals ./evals
+COPY docker/sqlite/init.sql ./docker/sqlite/init.sql
+COPY streamlit_app.py ./
 
-# Copy the built wheel and the uv-managed virtualenv from builder.
-COPY --from=builder /dist /dist
-COPY --from=builder /build/.venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-
-# Install the project wheel into the runtime venv.
-RUN pip install --no-cache-dir /dist/ai_sql_agent-*.whl
-
-# Config assets packaged with the module are copied via the wheel; ensure the
-# default config dir exists so volume mounts can layer on top.
-RUN mkdir -p /app/config /app/data
-
-COPY backend/config ./config
-
-# Healthcheck hits the FastAPI /healthz endpoint.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:8000/api/v1/health || exit 1
-
-EXPOSE 8000
+# Bundled demo database; override DATASOURCE_URL to use your own.
+RUN mkdir -p /app/data \
+    && python -c "from pathlib import Path; from backend.database.demo import build_demo_database as build; build(Path('/app/data/demo.db'))"
+ENV DATASOURCE_URL=sqlite:////app/data/demo.db
 
 USER 65534:65534
+EXPOSE 8000 8501
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=4)"
 
 CMD ["uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8000"]

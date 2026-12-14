@@ -18,7 +18,6 @@ build/
 # Data / local artifacts
 *.db
 *.sqlite
-.qdrant/
 .coverage
 htmlcov/
 

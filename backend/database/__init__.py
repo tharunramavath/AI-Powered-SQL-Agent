@@ -12,7 +12,7 @@ from backend.database.dialects import (
     normalize_sql_for_dialect,
 )
 from backend.database.executor import execute_read_only
-from backend.database.optimizer import estimate_rows_scanned, suggest_indexes
+from backend.database.optimizer import estimate_rows_scanned
 from backend.database.schema_loader import reflect_schema
 
 __all__ = [
@@ -24,5 +24,4 @@ __all__ = [
     "execute_read_only",
     "normalize_sql_for_dialect",
     "reflect_schema",
-    "suggest_indexes",
 ]

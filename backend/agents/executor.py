@@ -100,7 +100,10 @@ class ExecutorNode:
                 return {
                     "needs_approval": True,
                     "approved": False,
-                    "error": "Query requires approval and was not approved.",
+                    "errors": [
+                        *state.get("errors", []),
+                        "Query requires approval and was not approved.",
+                    ],
                 }
 
         try:
@@ -113,7 +116,10 @@ class ExecutorNode:
             error_msg = str(exc)
             logger.warning("execution_failed", attempts=attempts, error=error_msg)
             return {
-                "errors": [f"Execution error (attempt {attempts}): {error_msg}"],
+                "errors": [
+                    *state.get("errors", []),
+                    f"Execution error (attempt {attempts}): {error_msg}",
+                ],
                 "needs_approval": False,
             }
 

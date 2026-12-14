@@ -53,7 +53,7 @@ class Settings(BaseSettings):
 
     # LLM provider (Groq primary)
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     llm_temperature: float = 0.1
     llm_max_tokens: int = 4096
 
@@ -72,14 +72,6 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     cache_ttl_seconds: int = 300
     cache_enabled: bool = False
-
-    # Vector store (Qdrant)
-    vector_enabled: bool = False
-    qdrant_url: str = ""
-    qdrant_path: str = "./.qdrant"
-    qdrant_api_key: str = ""
-    qdrant_collection: str = "schema_docs"
-    embedding_model: str = "all-MiniLM-L6-v2"
 
     # Memory / persistence
     memory_backend: MemoryBackend = MemoryBackend.MEMORY

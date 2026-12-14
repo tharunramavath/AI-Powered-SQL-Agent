@@ -1,98 +1,118 @@
 # AI SQL Agent — Deployment
 
-## Local development
+## Public demo on Streamlit Community Cloud (free)
 
-### Backend
+`demo/streamlit_app.py` is a single-process app made for hosting. It needs **no
+secrets**: sample questions replay model output recorded by the eval run, while
+guardrails, SQL validation, the query and charts run live. Visitors who want to
+ask their own questions paste their own Groq key, which stays in their browser
+session.
+
+1. Push the repository to GitHub.
+2. Go to <https://share.streamlit.io>, sign in with GitHub and click
+   **Create app**.
+3. Choose this repository, branch `main`, main file path
+   `demo/streamlit_app.py`.
+4. Pick a subdomain (**App URL**). Under **Advanced settings** keep Python 3.12
+   and leave **Secrets** empty.
+5. Click **Deploy**, then put the resulting `https://<name>.streamlit.app` link
+   at the top of the README.
+
+Community Cloud installs `demo/requirements.txt` (the file next to the app takes
+precedence over the root lock file). Free apps sleep when idle, so the first
+visit after a quiet spell takes a little longer.
+
+**Do not add `GROQ_API_KEY` as a secret.** The demo never reads one, and keeping
+it out means visitors cannot spend your quota.
+
+## Credentials and databases
+
+**Groq API key.** Create one at <https://console.groq.com/keys> and put it in
+`.env` as `GROQ_API_KEY`. `.env` is ignored by git; never commit it.
+
+**Database.** Set `DATASOURCE_URL` to any one of:
+
+| Option | URL |
+|--------|-----|
+| SQLite demo data, no server | `sqlite:///./data.db` (create it with `uv run python -m backend.database.demo`) |
+| Postgres from Compose (`docker compose up -d postgres`) | `postgresql+psycopg://agent_ro:agent_ro@localhost:5432/agent` |
+| Your own or a hosted Postgres | `postgresql+psycopg://USER:PASSWORD@host:5432/dbname` |
+
+Postgres needs the driver: `uv sync --extra db-postgres`. Use a role that can
+only read. For your own data, remove `semantic_layer_file` from
+`backend/config/datasources.yaml` or write your own definitions.
+
+**LangFuse (optional).** Create a project at <https://cloud.langfuse.com> and set
+`LANGFUSE_ENABLED=true`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`.
+
+## Local development
 
 Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync --extra dev
-cp .env.example .env      # add GROQ_API_KEY, DATASOURCE_URL as needed
-uv run ai-sql-agent       # uvicorn on :8000
+uv sync --extra dev --extra ui
+cp .env.example .env                  # add GROQ_API_KEY
+uv run python -m backend.database.demo   # creates ./data.db
+# set DATASOURCE_URL=sqlite:///./data.db in .env
+uv run ai-sql-agent                   # API on :8000
+uv run streamlit run streamlit_app.py # UI on :8501, in a second terminal
 ```
 
-Run tests and lint:
-
-```bash
-uv run pytest
-uv run ruff check .
-```
-
-### Frontend
-
-Requires Node 22+.
-
-```bash
-cd frontend
-npm install
-npm run dev               # Vite dev server on :5173, proxies /api to :8000
-```
-
-The chat UI, SSE streaming, Vega-Lite charts, approval modal, thread sidebar,
-and datasource switcher all run against the local API.
-
-## Docker Compose (recommended)
-
-`docker-compose.yml` starts the full stack:
-
-| Service           | Purpose                          | Port   |
-|-------------------|----------------------------------|--------|
-| `frontend`        | nginx serving the React SPA      | 8080   |
-| `app`             | FastAPI backend                  | 8000   |
-| `postgres`        | primary datasource (sample data) | 5432   |
-| `redis`           | query-result cache               | 6379   |
-| `qdrant`          | vector store for schema retrieval| 6333   |
-| `otel-collector`  | OTLP traces/metrics              | 4318   |
+## Docker Compose
 
 ```bash
 cp .env.example .env        # set GROQ_API_KEY
 docker compose up --build
 ```
 
-Then open http://localhost:8080. The app connects to the compose Postgres
-(seeded with a small e-commerce schema in `docker/postgres/init.sql`).
+| Service          | Purpose                             | Port (localhost) |
+|------------------|-------------------------------------|------------------|
+| `ui`             | Streamlit chat UI                   | 8501             |
+| `app`            | FastAPI backend                     | 8000             |
+| `postgres`       | seeded demo database                | 5432             |
+| `redis`          | query-result cache                  | —                |
+| `otel-collector` | OTLP traces (`--profile extras`)    | —                |
 
-## Production (Docker)
+Open <http://localhost:8501>. The agent connects to Postgres as `agent_ro`,
+which can only `SELECT`. Postgres seeds itself on first start; after the seed
+data changes, run `docker compose down -v` once.
 
-Two images are built:
+## Single container
 
-- `ai-sql-agent:latest` (root `Dockerfile`) — the Python API.
-- `ai-sql-agent-frontend:latest` (`frontend/Dockerfile`) — nginx + static SPA,
-  proxying `/api` to the `app` service (SSE-friendly: buffering disabled).
+The image runs the API by default and includes the SQLite demo data:
 
-Recommended deployment:
+```bash
+docker build -t ai-sql-agent .
+docker run -p 8000:8000 -e GROQ_API_KEY=your-key ai-sql-agent
+```
 
-- Put nginx/frontend behind a TLS-terminating load balancer or ingress.
-- Use a managed Postgres/Redis/Qdrant instead of compose containers.
-- Set `REQUIRE_APPROVAL=true` for expensive queries in shared environments.
-- Set `API_KEYS` to enable bearer auth; the frontend sends
-  `Authorization: Bearer` when `VITE_API_KEY` is set at build time.
-- Point `OTEL_EXPORTER_OTLP_ENDPOINT` at your tracing backend and set the
-  `LANGFUSE_*` variables (Cloud keys or a self-hosted LangFuse host).
+## Before exposing the API to others
 
-## Kubernetes (Helm)
+The API is not hardened for anonymous public traffic:
 
-See `docker/helm/ai-sql-agent/` for a chart that deploys the app, frontend,
-and optional dependencies (Postgres/Redis/Qdrant) with configurable resources,
-secrets, and an ingress.
+- Set `API_KEYS`. With none set, anyone who can reach it can spend your LLM
+  quota.
+- There is **no rate limiting**; put a gateway or proxy that provides it in
+  front.
+- Keys are all equal: there are no per-user roles or per-datasource permissions.
+- Connect with a database role that can only read.
+- Terminate TLS in front of it.
 
 ## Environment reference
 
-See `.env.example` for the full list. Key variables:
+See `.env.example` for the full list.
 
 | Variable                      | Purpose                                  |
 |-------------------------------|------------------------------------------|
-| `GROQ_API_KEY`                | LLM provider key (Groq)                  |
-| `DATASOURCE_URL`              | default datasource SQLAlchemy URL        |
-| `CACHE_ENABLED` / `REDIS_URL` | result caching                           |
-| `VECTOR_ENABLED` / `QDRANT_URL`| schema embedding/retrieval               |
-| `REQUIRE_APPROVAL`            | force human approval on all queries      |
-| `EXPENSIVE_QUERY_THRESHOLD`   | row-scan threshold triggering approval   |
-| `INPUT_GUARDRAILS_ENABLED`    | block prompt-injection before planning   |
-| `OUTPUT_GUARDRAILS_ENABLED`   | verify summary faithfulness to the rows  |
-| `GUARDRAIL_PII_BLOCK`         | also block PII/sensitive-data requests   |
+| `GROQ_API_KEY`                | LLM provider key                         |
+| `GROQ_MODEL`                  | model id (default `openai/gpt-oss-120b`) |
+| `DATASOURCE_URL`              | SQLAlchemy URL of the database           |
+| `API_KEYS`                    | bearer tokens accepted by the API        |
+| `CACHE_ENABLED` / `REDIS_URL` | Redis result cache (in-memory otherwise) |
+| `REQUIRE_APPROVAL`            | pause expensive queries for approval     |
+| `EXPENSIVE_QUERY_THRESHOLD`   | estimated rows that count as expensive   |
+| `QUERY_TIMEOUT_SECONDS`       | enforced on SQLite, Postgres and MySQL   |
+| `INPUT_GUARDRAILS_ENABLED`    | block prompt injection                   |
+| `OUTPUT_GUARDRAILS_ENABLED`   | verify the summary against the rows      |
 | `OTEL_ENABLED`                | OpenTelemetry export                     |
-| `LANGFUSE_ENABLED`            | enable LangFuse tracing + eval scoring   |
-| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | LangFuse Cloud auth        |
-| `LANGFUSE_HOST`               | LangFuse host (default Cloud)            |
+| `LANGFUSE_ENABLED` and keys   | LangFuse tracing and eval scores         |

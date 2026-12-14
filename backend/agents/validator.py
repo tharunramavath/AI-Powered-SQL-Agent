@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 
 from backend.core.logging import get_logger
-from backend.database.dialects import normalize_sql_for_dialect
+from backend.database.dialects import normalize_sql_for_dialect, sqlglot_dialect_name
 from backend.models.schemas import SchemaInfo, SQLStatementType, ValidationResult
 from backend.prompts.sql_rules import DANGEROUS_KEYWORDS
 
@@ -62,7 +62,7 @@ class SqlValidator:
         if self._has_multiple_statements(sql):
             reasons.append("Multiple SQL statements are not allowed.")
 
-        missing = self._missing_identifiers(sql)
+        missing = self._missing_identifiers(sql) or self._missing_columns(sql)
         if missing:
             reasons.append(f"References to unknown tables/columns: {', '.join(missing)}")
 
@@ -166,7 +166,7 @@ class SqlValidator:
         try:
             import sqlglot
 
-            expression = sqlglot.parse_one(sql)
+            expression = sqlglot.parse_one(sql, read=sqlglot_dialect_name(self._dialect))
             # Collect CTE names so they are not treated as missing tables.
             cte_names = {cte.alias_or_name for cte in expression.find_all(sqlglot.exp.CTE)}
             for table in expression.find_all(sqlglot.exp.Table):
@@ -181,8 +181,48 @@ class SqlValidator:
             pass
         return sorted(missing)
 
+    def _missing_columns(self, sql: str) -> list[str]:
+        """Find column references that don't exist in the referenced tables.
+
+        SQLGlot resolves each column through aliases, CTEs and subqueries.
+        Matching is case-insensitive, like the table check.
+
+        Args:
+            sql: The extracted SQL.
+
+        Returns:
+            List of unknown column names (best effort).
+        """
+        if not self._tables:
+            return []
+        try:
+            import sqlglot
+            from sqlglot.errors import OptimizeError
+            from sqlglot.optimizer.qualify import qualify
+
+            dialect = sqlglot_dialect_name(self._dialect)
+            expression = sqlglot.parse_one(sql, read=dialect)
+            for identifier in expression.find_all(sqlglot.exp.Identifier):
+                identifier.set("this", identifier.this.lower())
+                identifier.set("quoted", False)
+            columns = {
+                table.name.lower(): {c.name.lower(): "UNKNOWN" for c in table.columns}
+                for table in self._schema.tables
+            }
+            qualify(expression, schema=columns, dialect=dialect)
+        except OptimizeError as exc:
+            match = re.search(r"Column '(.+?)' could not be resolved|Unknown column: (\S+)", str(exc))
+            return [match.group(1) or match.group(2)] if match else []
+        except Exception as exc:
+            logger.debug("column_check_skipped", error=str(exc))
+        return []
+
     def _has_forbidden_keywords(self, sql: str) -> bool:
         """Check for dangerous keywords that should never execute.
+
+        String literals and quoted identifiers are data, so they are skipped,
+        as is the REPLACE() function. Comments are still scanned (MySQL can
+        execute them). Untokenizable SQL is scanned as raw text.
 
         Args:
             sql: The extracted SQL.
@@ -190,5 +230,24 @@ class SqlValidator:
         Returns:
             True if a dangerous keyword appears.
         """
-        upper = sql.upper()
+        try:
+            from sqlglot.dialects.dialect import Dialect
+            from sqlglot.tokens import TokenType
+
+            tokens = Dialect.get_or_raise(sqlglot_dialect_name(self._dialect)).tokenize(sql)
+            parts: list[str] = []
+            for index, token in enumerate(tokens):
+                parts.extend(token.comments)
+                kind = token.token_type.name
+                if kind == "IDENTIFIER" or kind.endswith("STRING"):
+                    continue
+                following = tokens[index + 1].token_type if index + 1 < len(tokens) else None
+                if token.text.upper() == "REPLACE" and following == TokenType.L_PAREN:
+                    continue
+                parts.append(token.text)
+            scanned = " ".join(parts)
+        except Exception:
+            scanned = sql
+
+        upper = scanned.upper()
         return any(re.search(rf"\b{re.escape(keyword)}\b", upper) for keyword in DANGEROUS_KEYWORDS)

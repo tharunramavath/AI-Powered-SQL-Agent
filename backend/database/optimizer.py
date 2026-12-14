@@ -1,8 +1,7 @@
-"""Query cost estimation and index suggestions.
+"""Query cost estimation.
 
 Uses ``EXPLAIN`` where the dialect supports it to estimate rows scanned,
-which powers the expensive-query approval workflow. Also provides simple
-index suggestions based on filter/join columns used by a query.
+which powers the expensive-query approval workflow.
 """
 
 from __future__ import annotations
@@ -164,37 +163,3 @@ def _parse_row_estimate(plan: str, dialect: str) -> int | None:
     if match:
         return int(match.group(1))
     return None
-
-
-def suggest_indexes(sql: str, schema_tables: list) -> list[str]:
-    """Suggest index candidates based on tables/columns referenced in the query.
-
-    This is a lightweight heuristic: it collects column names used after
-    ``WHERE``/``JOIN ... ON`` clauses and returns per-table suggestions. A
-    production deployment would integrate real workload analysis.
-
-    Args:
-        sql: The generated SELECT statement.
-        schema_tables: List of reflected TableInfo objects.
-
-    Returns:
-        List of human-readable index suggestions.
-    """
-    if not schema_tables:
-        return []
-    lowered = sql.lower()
-    suggestions: list[str] = []
-    for table in schema_tables:
-        if table.name.lower() not in lowered:
-            continue
-        for col in table.columns:
-            if not (col.is_primary_key or col.is_foreign_key):
-                continue
-            if (
-                f"on {table.name.lower()}." in lowered
-                or f"{table.name.lower()}.{col.name.lower()}" in lowered
-            ):
-                suggestions.append(
-                    f"CREATE INDEX idx_{table.name}_{col.name} ON {table.qualified_name} ({col.name});"
-                )
-    return suggestions
