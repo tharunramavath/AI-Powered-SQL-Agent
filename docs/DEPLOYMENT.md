@@ -5,8 +5,9 @@
 `demo/streamlit_app.py` is a single-process app made for hosting. It needs **no
 secrets**: sample questions replay model output recorded by the eval run, while
 guardrails, SQL validation, the query and charts run live. Visitors who want to
-ask their own questions paste their own Groq key, which stays in their browser
-session.
+ask their own questions, about the sample store or their own CSV or SQLite
+upload, paste their own Groq key, which is kept only for their session. Uploads
+are limited to 20 MB (`.streamlit/config.toml`) and 200,000 rows per CSV.
 
 1. Push the repository to GitHub.
 2. Go to <https://share.streamlit.io>, sign in with GitHub and click

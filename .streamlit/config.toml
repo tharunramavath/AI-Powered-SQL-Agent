@@ -1,0 +1,26 @@
+[theme]
+# Cream and red.
+base = "light"
+primaryColor = "#b3261e"
+backgroundColor = "#fbf6ea"
+secondaryBackgroundColor = "#f3e9d2"
+textColor = "#2b211c"
+linkColor = "#9a1f18"
+borderColor = "#dccbac"
+redColor = "#b3261e"
+chartCategoricalColors = ["#b3261e", "#e07a5f", "#8c5a3c", "#d4a24c", "#6b7a4f", "#5c2a2a"]
+baseRadius = "medium"
+
+[theme.sidebar]
+backgroundColor = "#f3e9d2"
+secondaryBackgroundColor = "#fbf6ea"
+
+[server]
+# Megabytes. Free hosting has about 1 GB of memory.
+maxUploadSize = 20
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

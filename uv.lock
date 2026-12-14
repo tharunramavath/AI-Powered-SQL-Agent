@@ -110,6 +110,7 @@ otel = [
     { name = "opentelemetry-sdk" },
 ]
 ui = [
+    { name = "pandas" },
     { name = "streamlit" },
 ]
 
@@ -139,6 +140,7 @@ requires-dist = [
     { name = "opentelemetry-instrumentation-fastapi", marker = "extra == 'otel'", specifier = ">=0.48b0" },
     { name = "opentelemetry-instrumentation-sqlalchemy", marker = "extra == 'otel'", specifier = ">=0.48b0" },
     { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = ">=1.27" },
+    { name = "pandas", marker = "extra == 'ui'", specifier = ">=2.0" },
     { name = "prometheus-client", specifier = ">=0.20" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'db-postgres'", specifier = ">=3.2" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'memory-postgres'", specifier = ">=3.2" },
@@ -156,7 +158,7 @@ requires-dist = [
     { name = "sqlalchemy", specifier = ">=2.0" },
     { name = "sqlalchemy-bigquery", marker = "extra == 'db-bigquery'", specifier = ">=1.11" },
     { name = "sqlglot", specifier = ">=25.0" },
-    { name = "streamlit", marker = "extra == 'ui'", specifier = ">=1.40" },
+    { name = "streamlit", marker = "extra == 'ui'", specifier = ">=1.50" },
     { name = "structlog", specifier = ">=24.1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]

@@ -71,7 +71,8 @@ dev = [
 
 # Simple Streamlit UI (replaces the React SPA for local use)
 ui = [
-    "streamlit>=1.40",
+    "streamlit>=1.50",
+    "pandas>=2.0",
 ]
 
 all = [

@@ -31,6 +31,7 @@ WORKDIR /app
 
 COPY --from=builder /app/.venv /app/.venv
 COPY backend ./backend
+COPY .streamlit ./.streamlit
 COPY demo ./demo
 COPY evals ./evals
 COPY docker/sqlite/init.sql ./docker/sqlite/init.sql

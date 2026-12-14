@@ -50,7 +50,7 @@ class SqlValidator:
         sql = self._extract_sql(raw_sql)
         if not sql:
             return ValidationResult(
-                sql=raw_sql, valid=False, reasons=["No SQL statement detected in the model output."]
+                sql=raw_sql, valid=False, reasons=["Only SELECT queries are allowed."]
             )
 
         reasons: list[str] = []
